@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cut Yield Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8ecea;--panel:#f6f8f7;--ink:#1d2a31;--mute:#5a6a71;--line:#cdd6d3;--mat:#bccdc8;--grid:rgba(29,42,49,.1);--stock:#fbfcfb;--s1:#dfe5e3;--s2:#c3ccc9;--stock-line:#6f7f86;--piece:#e0a526;--piece-line:#8a6410;--waste:#c9553d;--accent:#2f6f68;--roll:#8fb5ad;--roll2:#6e958d;--fl:#5f7480;--fl2:#475a65;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11181b;--panel:#1a2327;--ink:#e6edef;--mute:#93a3aa;--line:#2e3b41;--mat:#1b2b2b;--grid:rgba(230,237,239,.07);--stock:#33444b;--s1:#27363c;--s2:#1d292e;--stock-line:#7b9099;--piece-line:#f3cf7a;--accent:#6fc0b6;--roll:#4d7d76;--roll2:#3a645e}}
+:root[data-theme="dark"]{--bg:#11181b;--panel:#1a2327;--ink:#e6edef;--mute:#93a3aa;--line:#2e3b41;--mat:#1b2b2b;--grid:rgba(230,237,239,.07);--stock:#33444b;--s1:#27363c;--s2:#1d292e;--stock-line:#7b9099;--piece-line:#f3cf7a;--accent:#6fc0b6;--roll:#4d7d76;--roll2:#3a645e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+header{padding:20px 24px 4px}
+h1{margin:0;font-size:22px;font-weight:600}
+header p{margin:4px 0 0;color:var(--mute);max-width:64ch}
+.app{display:grid;grid-template-columns:350px 1fr;gap:20px;padding:16px 24px 32px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.controls{display:flex;flex-direction:column;gap:12px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--ink);padding:8px 4px;font:inherit;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+h2{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--mute)}
+.dd{position:relative}
+.ddbtn{width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--accent);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.menu{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);max-height:340px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.material-search{position:sticky;top:0;z-index:2;display:block;padding:10px;background:#fff;border-bottom:1px solid var(--line)}.material-search input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);font:inherit}.material-options{padding-bottom:4px}
+.menu .grp{padding:8px 12px 2px;font-size:12px;color:var(--mute)}
+.menu button{display:flex;justify-content:space-between;width:100%;padding:8px 12px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.menu button:hover,.menu button:focus-visible{background:var(--bg)}
+.menu small{color:var(--mute)}
+.field{display:grid;grid-template-columns:1fr 112px;gap:4px 10px;align-items:center}
+.field .nw{display:flex;align-items:center;gap:6px}
+.field input{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;text-align:right}
+.field .nw select{max-width:82px;font-size:13px}
+#w-cost{grid-template-columns:1fr 190px}#w-cost input{width:68px}#w-cost .nw select{width:74px}
+.field .u{font-size:12px;color:var(--mute);min-width:30px}
+.project-field{display:grid;gap:5px}.project-field label{font-size:12px;font-weight:600;color:var(--mute)}.project-field input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);font:inherit}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+select{padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.chk{display:flex;gap:8px;align-items:center}
+.filebtn{display:inline-block;max-width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;color:var(--accent);font-weight:600}.filebtn-name{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.small{font-size:13px;color:var(--mute);margin:0}
+.right{display:flex;flex-direction:column;gap:16px;min-width:0}
+.mat{border-radius:10px;border:1px solid var(--line);padding:10px;background-color:var(--mat);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.mat>svg{display:block;width:100%;height:auto;max-height:600px}
+.top{fill:var(--stock);stroke:var(--stock-line);stroke-width:1;vector-effect:non-scaling-stroke}
+.sd1{fill:var(--s1);stroke:var(--stock-line);stroke-width:1;vector-effect:non-scaling-stroke}
+.sd2{fill:var(--s2);stroke:var(--stock-line);stroke-width:1;vector-effect:non-scaling-stroke}
+.mg{fill:none;stroke:var(--stock-line);stroke-dasharray:4 4;stroke-width:1;vector-effect:non-scaling-stroke}
+.pu{fill:var(--piece);fill-opacity:.92;stroke:var(--piece-line);stroke-width:1;vector-effect:non-scaling-stroke}
+.px{fill:none;stroke:var(--piece-line);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.rb,.fl{fill:var(--roll);stroke:var(--stock-line);stroke-width:1;vector-effect:non-scaling-stroke}
+.rc{fill:var(--roll2);stroke:var(--stock-line);stroke-width:1;vector-effect:non-scaling-stroke}
+.fl{fill:var(--fl)} .fl2{fill:var(--fl2);stroke:var(--stock-line);stroke-width:1;vector-effect:non-scaling-stroke}
+.ring{fill:none;stroke:var(--stock-line);stroke-width:1;stroke-opacity:.6;vector-effect:non-scaling-stroke}
+.hole{fill:var(--mat);stroke:var(--stock-line);stroke-width:1;vector-effect:non-scaling-stroke}
+.ruler{stroke:var(--accent);stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+.arw{stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
+.arwh{fill:var(--ink)}
+.lbl{fill:#4b5357;paint-order:normal;stroke:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--mute)}
+.chips b{color:var(--ink);font-weight:600}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.bar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--line);margin:8px 0 14px}
+.bar b{display:block;height:100%}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 28px;margin:0}
+.res div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.res dt{color:var(--mute)} .res dd{margin:0;font-weight:600;text-align:right}
+.res .tot dd{color:var(--accent);font-size:17px}
+.warn{color:var(--waste);font-weight:600;margin:0 0 8px}
+[hidden]{display:none!important}
+@media (max-width:860px){.app{grid-template-columns:1fr;padding:12px}.right{order:-1}header{padding:16px 12px 0}}
+/* Poster inspired palette: soft gray, deep navy, teal, golden yellow, and orange. */
+:root,:root:not([data-theme="light"]),:root[data-theme="dark"]{color-scheme:light;--bg:#fff;--panel:#fff;--ink:#073b4c;--mute:#58717a;--line:#d8e0e1;--mat:#fff;--grid:rgba(7,59,76,.075);--stock:#fffdf8;--s1:#dce5e5;--s2:#c7d5d7;--stock-line:#315a67;--piece:#f2b705;--piece-line:#073b4c;--waste:#ef6a24;--accent:#05a88d;--roll:#65c4b3;--roll2:#209886;--fl:#f08b3e;--fl2:#db6427}
+body{background:var(--bg);font-size:14px}
+header{position:relative;padding:20px 28px 18px;background:#fff;color:#073b4c;display:flex;align-items:center;justify-content:space-between;gap:20px;border-top:5px solid #073b4c;border-bottom:1px solid #d8e0e1}
+h1{font-size:23px;letter-spacing:-.02em}
+.app{grid-template-columns:minmax(280px,320px) minmax(0,1fr);gap:18px;padding:18px 24px 28px;max-width:1680px;margin:auto}
+.panel{border-radius:12px;padding:18px;box-shadow:0 2px 8px rgba(32,48,38,.04)}
+.controls{gap:11px}.ddbtn{border-color:var(--line);font-weight:500}.seg button[aria-pressed=true]{background:#073b4c;color:#fff}
+.field input{background:#fff;border-color:#d5dbd3;border-radius:7px;padding:8px 9px}.field{grid-template-columns:1fr 118px}
+h2{margin-top:8px;text-transform:uppercase;letter-spacing:.07em;font-size:11px;color:#65736a;border-top:1px solid var(--line);padding-top:13px}
+.right{gap:14px}.right>.panel:first-child{padding:12px}.mat{position:relative;background-color:#f3f5f4;background-image:none;border:0;border-radius:9px;padding:12px}.mat>svg{max-height:min(58vh,650px);min-height:330px}
+.orientation{position:absolute;right:20px;bottom:20px;z-index:2;display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #d8e0e1;border-radius:9px;background:rgba(255,255,255,.96);color:#073b4c;box-shadow:0 2px 8px rgba(7,59,76,.08);font-size:12px}.orient-cross{display:block;width:34px;height:34px;flex:none}.orientation-keys{display:grid;gap:2px;white-space:nowrap}.orientation-keys span{font-size:11px;color:#58717a}
+.part-preview{position:absolute;left:20px;top:20px;z-index:2;width:182px;padding:10px 12px 8px;border:1px solid #d8e0e1;border-radius:11px;background:rgba(255,255,255,.96);color:#58717a;box-shadow:0 2px 8px rgba(7,59,76,.08);font-size:12px}.part-preview svg{display:block;width:100%;height:77px}.part-preview-title{font-weight:600;color:#073b4c}
+.dimline{stroke:#778388;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.chips{margin:10px 5px 0}.preview-meta{margin-top:7px}.preview-meta .legend{margin:0}
+.res{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:0}.res div{border:1px solid var(--line);border-radius:9px;background:#fff;padding:11px 13px;display:block}.res dt{font-size:12px}.res dd{text-align:left;margin-top:4px;font-size:19px}.res .tot{background:#e3f5f1;border-color:#9ddbcf}.res .tot dd{font-size:24px;color:#073b4c}
+.bar{height:12px;margin:4px 0 12px}.bar-meaning{display:flex;justify-content:space-between;gap:10px;margin:4px 2px 5px;color:var(--mute);font-size:12px}.bar-meaning span{display:flex;align-items:center;gap:6px}.bar-meaning i{display:inline-block;width:9px;height:9px;border-radius:2px}.warn{padding:10px 12px;background:#fff2ed;border-radius:7px}
+.saved-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.saved-head h2{margin:0;border:0;padding:0}.saved-head p{margin:5px 0 0}.savebtn,.saved-actions button{border:1px solid #05a88d;border-radius:7px;background:#05a88d;color:white;padding:8px 12px;font:inherit;font-weight:600;cursor:pointer}.saved-list{display:grid;gap:8px;margin-top:14px}.saved-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}.saved-item>div:first-child{display:flex;align-items:baseline;gap:8px;min-width:0;flex:1}.saved-item strong{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}.saved-item small{display:block;flex:none;color:var(--mute);margin:0;white-space:nowrap}.saved-actions{display:flex;gap:6px;flex:none}.saved-actions button{padding:5px 9px;font-size:12px}.saved-actions button.remove{background:#fff;color:var(--mute);border-color:var(--line)}
+@media(max-width:860px){header{padding:16px;display:block}.app{grid-template-columns:1fr;padding:12px}.right{order:-1}.mat>svg{min-height:220px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Cut Yield Planner</h1>
+</header>
+<div class="app">
+  <section class="panel controls" aria-label="Inputs">
+    <div class="project-field"><label for="projectName">Project</label><input id="projectName" type="text" placeholder="Name this project" autocomplete="off"></div>
+    <h2>Material</h2>
+    <div class="dd">
+      <button class="ddbtn" id="matBtn" aria-haspopup="dialog" aria-expanded="false"><span id="matLbl">Choose material</span><span aria-hidden="true">▾</span></button>
+      <div class="menu" id="matMenu" role="dialog" aria-label="Choose material" hidden></div>
+    </div>
+    <div class="seg" role="group" aria-label="Format">
+      <button data-mode="sheet" aria-pressed="true">Sheet</button>
+      <button data-mode="roll" aria-pressed="false">Roll</button>
+      <button data-mode="spool" aria-pressed="false">Spool</button>
+    </div>
+    <div id="f-mat" class="controls"></div>
+    <p class="small">Measurements accept mm, cm, in, or ft and convert to the displayed unit.</p>
+    <div class="row" id="strRow"><label for="str">Stretch direction</label>
+      <select id="str"><option value="x">Across width</option><option value="y">Along length</option><option value="">None</option></select></div>
+    <h2>Piece</h2>
+    <div class="row" id="shapeRow"><label for="shape">Shape</label>
+      <select id="shape"><option value="rect">Rectangle</option><option value="circle">Circle</option><option value="custom">Custom outline</option></select></div>
+    <div id="upRow" class="controls">
+      <label class="filebtn"><span class="filebtn-name" id="fileLabel">Upload artwork to nest</span><input type="file" id="file" accept=".svg,.dxf,image/svg+xml,application/dxf" hidden></label>
+      <p class="small" id="fname">Supported: SVG and DXF. Artwork nests on the selected material.</p>
+      <label class="chk" id="lockRow" hidden><input type="checkbox" id="lockArtwork"> Lock artwork size</label>
+    </div>
+    <div id="f-piece" class="controls"></div>
+    <label class="chk" id="rotRow"><input type="checkbox" id="rot" checked> Allow 90° rotation</label>
+    <label class="chk" id="stagRow" hidden><input type="checkbox" id="stag" checked> Stagger rows</label>
+    <div id="nestRow" class="controls" hidden>
+      <label class="chk"><input type="checkbox" id="nest" checked> Nest shapes (fit into each other)</label>
+      <div class="row"><label for="nrot">Nesting rotations</label>
+        <select id="nrot"><option value="0">None</option><option value="90" selected>Every 90°</option><option value="45">Every 45°</option></select></div>
+      <label class="chk"><input type="checkbox" id="flipRows" checked> Flip alternate rows to interlock</label>
+    </div>
+    <h2>Order and cost</h2>
+    <div id="f-cost" class="controls"></div>
+  </section>
+
+  <div class="right">
+    <section class="panel" aria-label="Layout preview">
+      <div class="mat"><svg id="svg" role="img" aria-label="Isometric layout"></svg><div class="part-preview"><div class="part-preview-title">Part preview</div><svg id="partSvg" viewBox="0 0 150 64" role="img" aria-label="Isometric part preview"></svg></div><div class="orientation" id="orientation" aria-label="Material directions"></div></div>
+      <div class="chips" id="chips"></div>
+      <div class="preview-meta"><div class="legend" id="legend"></div></div>
+    </section>
+    <section class="panel" aria-label="Results">
+      <p class="warn" id="warn" hidden></p>
+      <div class="bar-meaning" id="barMeaning"></div>
+      <div class="bar" id="bar" aria-hidden="true"></div>
+      <dl class="res" id="res"></dl>
+    </section>
+    <section class="panel" aria-label="Saved parts">
+      <div class="saved-head"><div><h2>Saved parts</h2><p class="small" id="savedCount">Save up to 10 projects. Saving the same name replaces its saved settings.</p></div><button type="button" class="savebtn" id="saveProject">Save</button></div>
+      <p class="small" id="saveStatus" role="status" aria-live="polite"></p>
+      <div class="saved-list" id="savedList"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const S={mode:'sheet',base:null,baseId:0,materialName:'',artworkImported:false,artworkLocked:false};
+const MAT=[
+ {n:'Plywood',m:'sheet',f:{sw:610,sh:1220,t:3,rho:.65,cost:22}},
+ {n:'Acrylic',m:'sheet',f:{sw:600,sh:900,t:3,rho:1.18,cost:38}},
+ {n:'Aluminium',m:'sheet',f:{sw:600,sh:1200,t:1.5,rho:2.7,cost:55}},
+ {n:'MDF',m:'sheet',f:{sw:600,sh:1200,t:6,rho:.75,cost:18}},
+ {n:'Birch plywood',m:'sheet',f:{sw:610,sh:1220,t:6,rho:.68,cost:34}},
+ {n:'Polycarbonate sheet',m:'sheet',f:{sw:600,sh:1200,t:3,rho:1.2,cost:55}},
+ {n:'HDPE sheet',m:'sheet',f:{sw:610,sh:1220,t:3,rho:.95,cost:40}},
+ {n:'Cardboard',m:'sheet',f:{sw:600,sh:900,t:3,rho:.7,cost:6}},
+ {n:'Adhesive vinyl',m:'roll',f:{rw:610,rl:25,t:.1,rho:1.4,cost:45,core:76},str:''},
+ {n:'Cotton fabric',m:'roll',f:{rw:1500,rl:20,t:.4,rho:.5,cost:60,core:76},str:'x'},
+ {n:'Kraft paper',m:'roll',f:{rw:900,rl:50,t:.1,rho:.8,cost:20,core:76},str:''},
+ {n:'Canvas fabric',m:'roll',f:{rw:1500,rl:10,t:.6,rho:.55,cost:75,core:76},str:'x'},
+ {n:'Felt',m:'roll',f:{rw:1500,rl:10,t:2,rho:.3,cost:48,core:76},str:'x'},
+ {n:'Leatherette vinyl',m:'roll',f:{rw:1370,rl:10,t:.8,rho:1.2,cost:85,core:76},str:''},
+ {n:'PLA filament',m:'spool',f:{sl:335,t:1.75,rho:1.24,cost:22,core:50,fl:200,rwid:60}},
+ {n:'PETG filament',m:'spool',f:{sl:327,t:1.75,rho:1.27,cost:24,core:50,fl:200,rwid:60}},
+ {n:'TPU filament',m:'spool',f:{sl:343,t:1.75,rho:1.21,cost:30,core:50,fl:200,rwid:60}},
+ {n:'ABS filament',m:'spool',f:{sl:330,t:1.75,rho:1.04,cost:22,core:50,fl:200,rwid:60}},
+ {n:'Nylon filament',m:'spool',f:{sl:320,t:1.75,rho:1.14,cost:32,core:50,fl:200,rwid:60}},
+ {n:'Polyester thread',m:'spool',f:{sl:500,t:.4,rho:1.38,cost:6,core:20,fl:45,rwid:60}},
+];
+const sh=()=>$('shape').value;
+const F=[
+ {g:'f-mat',id:'sw',l:'Sheet width',v:610,u:'mm',s:()=>S.mode==='sheet'},
+ {g:'f-mat',id:'sh',l:'Sheet length',v:1220,u:'mm',s:()=>S.mode==='sheet'},
+ {g:'f-mat',id:'rw',l:'Roll width',v:610,u:'mm',s:()=>S.mode==='roll'},
+ {g:'f-mat',id:'rl',l:'Roll length',v:25,u:'m',s:()=>S.mode==='roll'},
+ {g:'f-mat',id:'sl',l:'Spool length',v:335,u:'m',s:()=>S.mode==='spool'},
+ {g:'f-mat',id:'t',l:()=>S.mode==='spool'?'Filament diameter':'Thickness',v:3,u:'mm',st:.01,s:()=>true},
+ {g:'f-mat',id:'rho',l:'Density',v:.65,u:'g/cm³',st:.01,s:()=>true},
+ {g:'f-mat',id:'core',l:'Core diameter',v:76,u:'mm',s:()=>S.mode!=='sheet'},
+ {g:'f-mat',id:'fl',l:'Flange diameter',v:200,u:'mm',s:()=>S.mode==='spool'},
+ {g:'f-mat',id:'rwid',l:'Reel width',v:60,u:'mm',s:()=>S.mode==='spool'},
+ {g:'f-piece',id:'pw',l:()=>sh()==='circle'?'Diameter':'Piece width',v:120,u:'mm',s:()=>S.mode!=='spool'},
+ {g:'f-piece',id:'ph',l:'Piece height',v:80,u:'mm',s:()=>S.mode!=='spool'&&sh()==='rect'},
+ {g:'f-piece',id:'pl',l:'Piece length',v:350,u:'mm',s:()=>S.mode==='spool'},
+ {g:'f-piece',id:'gap',l:()=>S.mode==='spool'?'Cut gap':'Gap between pieces',v:3,u:'mm',st:.5,s:()=>true},
+ {g:'f-piece',id:'mar',l:()=>S.mode==='spool'?'Waste at each end':(/fabric|cloth/i.test(S.materialName)?'Selvedge margin':'Edge margin'),v:8,u:'mm',st:.5,s:()=>true},
+ {g:'f-cost',id:'qty',l:'Pieces needed',v:100,u:'',s:()=>true},
+ {g:'f-cost',id:'cost',l:'Cost per',v:22,u:'$',st:.5,s:()=>true},
+];
+F.forEach(f=>{
+  const d=document.createElement('div');d.className='field';d.id='w-'+f.id;
+  const isLength=f.u==='mm'||f.u==='m';
+  const input=isLength?`<input type="text" id="${f.id}" value="${f.v}" inputmode="text" autocomplete="off" title="Enter mm, cm, inches, or feet">`:`<input type="number" id="${f.id}" value="${f.v}" min="0" step="${f.st||1}" inputmode="decimal">`;
+  d.innerHTML=f.id==='cost'?`<label for="cost">Cost per</label><span class="nw"><input type="number" id="cost" value="${f.v}" min="0" step="${f.st||1}" inputmode="decimal"><span class="u">$</span><select id="costUnit" aria-label="Cost basis"></select></span>`:`<label for="${f.id}"></label><span class="nw">${input}<span class="u">${f.u}</span></span>`;
+  $(f.g).appendChild(d);
+});
+function syncCostUnits(reset=false){
+  const s=$('costUnit'),previous=s.value;
+  const options=[['sheet','sheet'],['roll','roll'],['sqft','sq ft'],['spool','spool'],['yard','yard'],['meter','meter'],['bar','bar'],['piece','piece']];
+  s.innerHTML=options.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+  s.value=!reset&&options.some(([v])=>v===previous)?previous:S.mode;
+}
+function parseLength(value,target='mm'){
+  const s=String(value).trim().toLowerCase().replace(/,/g,'').replace(/[′’]/g,"'").replace(/[″“”]/g,'"');
+  if(!s)return 0;
+  const m=s.match(/^([-+]?(?:\d+(?:\.\d*)?|\.\d+))\s*(mm|millimeters?|millimetres?|cm|centimeters?|centimetres?|m|meters?|metres?|inches|inch|in|ft|feet|foot|["']|)?$/);
+  if(!m)return NaN;
+  let unit=m[2]||target;
+  if(/^mill/.test(unit))unit='mm';else if(/^cent/.test(unit))unit='cm';else if(/^met/.test(unit))unit='m';
+  if(unit==='inch'||unit==='inches'||unit==='"')unit='in';
+  if(unit==='foot'||unit==='feet'||unit==="'")unit='ft';
+  const toMm={mm:1,cm:10,m:1000,in:25.4,ft:304.8};
+  return Number(m[1])*toMm[unit]/toMm[target];
+}
+const isLengthField=f=>f.u==='mm'||f.u==='m';
+F.filter(isLengthField).forEach(f=>$(f.id).addEventListener('blur',e=>{
+  const n=parseLength(e.target.value,f.u);if(Number.isFinite(n)&&e.target.value.trim())e.target.value=String(Number(n.toFixed(4)));
+}));
+const v=id=>{const f=F.find(x=>x.id===id),n=f&&isLengthField(f)?parseLength($(id).value,f.u):parseFloat($(id).value);return Number.isFinite(n)?n:0};
+const fmt=(n,d=2)=>n.toLocaleString(undefined,{maximumFractionDigits:d});
+const money=n=>'$'+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+let tm;
+function sched(){if(F.some(f=>isLengthField(f)&&$(f.id).value.trim()&&!Number.isFinite(parseLength($(f.id).value,f.u))))return;clearTimeout(tm);tm=setTimeout(render,(sh()==='custom'&&$('nest').checked&&S.mode!=='spool')?250:0)}
+document.querySelectorAll('input,select').forEach(e=>{if(e.id!=='file'){e.addEventListener('input',sched);e.addEventListener('change',sched)}});
+$('lockArtwork').addEventListener('change',()=>{S.artworkLocked=$('lockArtwork').checked;render()});
+
+// material menu
+const menu=$('matMenu');
+menu.innerHTML=`<label class="material-search"><input id="matSearch" type="search" placeholder="Search materials…" aria-label="Search materials"></label><div class="material-options" id="matOptions"></div>`;
+function showMaterials(query=''){
+  const q=query.trim().toLowerCase(),groups=[['sheet','Sheets'],['roll','Rolls'],['spool','Spools']];
+  $('matOptions').innerHTML=groups.map(([kind,title])=>{
+    const matches=MAT.map((x,i)=>({x,i})).filter(({x})=>x.m===kind&&(`${x.n} ${x.m} ${x.f.t} mm`).toLowerCase().includes(q));
+    return matches.length?`<div class="grp">${title}</div>`+matches.map(({x,i})=>{
+      const detail=x.m==='sheet'?`${x.f.sw} × ${x.f.sh} mm · ${x.f.t} mm`:x.m==='roll'?`${x.f.rw} mm wide · ${x.f.rl} m`:`Ø ${x.f.t} mm · ${x.f.sl} m`;
+      return `<button role="option" data-i="${i}">${x.n}<small>${detail}</small></button>`;
+    }).join(''):'';
+  }).join('')||'<div class="grp">No materials found</div>';
+}
+showMaterials();
+$('matSearch').addEventListener('input',e=>showMaterials(e.target.value));
+function setMenu(o){menu.hidden=!o;$('matBtn').setAttribute('aria-expanded',o)}
+$('matBtn').onclick=e=>{e.stopPropagation();const opening=menu.hidden;setMenu(opening);if(opening){$('matSearch').value='';showMaterials();$('matSearch').focus()}};
+document.addEventListener('click',e=>{if(!menu.contains(e.target))setMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){setMenu(false);$('matBtn').focus()}});
+menu.onclick=e=>{const b=e.target.closest('button');if(b)applyMat(MAT[b.dataset.i])};
+function applyMat(x){
+  const modeChanged=S.mode!==x.m;
+  S.mode=x.m;
+  S.materialName=x.n;
+  for(const k in x.f)$(k).value=x.f[k];
+  syncCostUnits(modeChanged);
+  if(x.str!==undefined)$('str').value=x.str;
+  if(x.m!=='spool'&&!x.str&&x.str!=='')$('str').value='x';
+  $('matLbl').textContent=x.n;
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===x.m));
+  setMenu(false);render();
+}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>applyMat(MAT.find(x=>x.m===b.dataset.mode)));
+
+// custom shape
+function setBase(pts,name){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  pts.forEach(p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])});
+  const w=x1-x0||1,q=pts.map(p=>[(p[0]-x0)/w,(p[1]-y0)/w]);
+  let a=0;for(let i=0;i<q.length;i++){const j=(i+1)%q.length;a+=q[i][0]*q[j][1]-q[j][0]*q[i][1]}
+  S.base={pts:q,h:(y1-y0)/w,area:Math.abs(a)/2};S.baseId++;
+  $('fname').textContent=name;
+}
+(function(){const p=[];for(let i=0;i<10;i++){const r=i%2?.42:1,a=-Math.PI/2+i*Math.PI/5;p.push([Math.cos(a)*r,Math.sin(a)*r])}setBase(p,'Supported: SVG and DXF. Artwork nests on the selected material.')})();
+function parseDxfOutline(text){
+  const lines=text.replace(/\r/g,'').split('\n'),pairs=[];
+  for(let i=0;i+1<lines.length;i+=2)pairs.push([lines[i].trim(),lines[i+1].trim()]);
+  const shapes=[];let i=0;
+  const values=vals=>code=>parseFloat(vals.find(p=>p[0]===code)?.[1]);
+  const clean=pts=>{
+    if(pts.length>3){const a=pts[0],b=pts[pts.length-1];if(Math.hypot(a[0]-b[0],a[1]-b[1])<1e-7)pts.pop()}
+    return pts.filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1]));
+  };
+  while(i<pairs.length){
+    if(pairs[i][0]!=='0'){i++;continue}
+    const kind=pairs[i][1];let j=i+1;while(j<pairs.length&&pairs[j][0]!=='0')j++;
+    const vals=pairs.slice(i+1,j);
+    if(kind==='LWPOLYLINE'){
+      const pts=[];let x=null;
+      for(const [code,value] of vals){if(code==='10')x=parseFloat(value);else if(code==='20'&&x!==null){pts.push([x,parseFloat(value)]);x=null}}
+      const p=clean(pts);if(p.length>=3)shapes.push(p);
+    }else if(kind==='POLYLINE'){
+      const pts=[];let k=j;
+      while(k<pairs.length&&pairs[k][0]==='0'){
+        const child=pairs[k][1],end=(()=>{let n=k+1;while(n<pairs.length&&pairs[n][0]!=='0')n++;return n})();
+        if(child==='SEQEND'){k=end;break}
+        if(child!=='VERTEX')break;
+        const v=pairs.slice(k+1,end),get=values(v),x=get('10'),y=get('20');
+        if(Number.isFinite(x)&&Number.isFinite(y))pts.push([x,y]);
+        k=end;
+      }
+      const p=clean(pts);if(p.length>=3)shapes.push(p);
+      j=Math.max(j,k);
+    }else if(kind==='CIRCLE'){
+      const get=values(vals),x=get('10'),y=get('20'),r=get('40');
+      if(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(r)&&r>0)shapes.push(Array.from({length:64},(_,k)=>[x+r*Math.cos(k*Math.PI/32),y+r*Math.sin(k*Math.PI/32)]));
+    }
+    i=Math.max(i+1,j);
+  }
+  const area=p=>Math.abs(p.reduce((sum,q,i)=>{const n=p[(i+1)%p.length];return sum+q[0]*n[1]-n[0]*q[1]},0)/2);
+  return shapes.sort((a,b)=>area(b)-area(a))[0]||null;
+}
+function parseSvgOutline(text){
+  const doc=new DOMParser().parseFromString(text,'image/svg+xml');
+  const ns='http://www.w3.org/2000/svg',host=document.createElementNS(ns,'svg');
+  host.style.cssText='position:absolute;width:0;height:0;visibility:hidden';document.body.appendChild(host);
+  try{
+    let best=null,ba=0;
+    doc.querySelectorAll('path,polygon,polyline,rect,circle,ellipse').forEach(el=>{
+      const c=document.importNode(el,true);
+      if(c.tagName==='path')c.setAttribute('d',(c.getAttribute('d')||'').split(/(?=[Mm])/).filter(Boolean)[0]||'');
+      host.appendChild(c);const b=c.getBBox(),a=b.width*b.height;if(a>ba){ba=a;best=c}
+    });
+    if(!best)throw new Error('No vector outline found');
+    const L=best.getTotalLength(),N=128,pts=[];
+    for(let i=0;i<N;i++){const p=best.getPointAtLength(L*i/N);pts.push([p.x,p.y])}
+    return pts;
+  }finally{host.remove()}
+}
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const ext=f.name.split('.').pop().toLowerCase();
+  try{
+    const text=await f.text();let pts,status;
+    if(ext==='svg'){pts=parseSvgOutline(text);status=`${f.name} loaded. Largest outline used; holes ignored.`}
+    else if(ext==='dxf'){pts=parseDxfOutline(text);if(!pts)throw new Error('No usable DXF polyline or circle found');status=`${f.name} loaded as a ${pts.length}-sided outline.`}
+    else throw new Error('Unsupported file type. Choose an SVG or DXF file.');
+    $('shape').value='custom';setBase(pts,status);$('fileLabel').textContent=f.name;$('fileLabel').title=f.name;S.artworkImported=true;S.artworkLocked=true;$('lockArtwork').checked=true;
+  }catch(err){$('shape').value='rect';$('fileLabel').textContent='Upload artwork to nest';$('fileLabel').title='';$('fname').textContent='Import failed: '+(err.message||'Could not read that artwork file.')}
+  render();
+};
+
+// geometry
+const PC={};
+function polyFor(a){
+  const s=v('pw'),key=a+'|'+s+'|'+S.baseId;if(PC[key])return PC[key];
+  const r=a*Math.PI/180,c=Math.cos(r),sn=Math.sin(r),cx=s/2,cy=S.base.h*s/2;
+  let q=S.base.pts.map(([x,y])=>{x=x*s-cx;y=y*s-cy;return[x*c-y*sn,x*sn+y*c]});
+  const mx=Math.min(...q.map(p=>p[0])),my=Math.min(...q.map(p=>p[1]));
+  q=q.map(p=>[p[0]-mx,p[1]-my]);
+  return PC[key]={pts:q,w:Math.max(...q.map(p=>p[0])),h:Math.max(...q.map(p=>p[1]))};
+}
+const circPts=d=>Array.from({length:28},(_,i)=>[d/2+d/2*Math.cos(i*Math.PI/14),d/2+d/2*Math.sin(i*Math.PI/14)]);
+function layoutRect(UW,UH,a0,b0,g,rot){
+  let best={n:0,blocks:[]};
+  const opts=rot?[[a0,b0,0],[b0,a0,1]]:[[a0,b0,0]];
+  for(const [a,b,fl] of opts){
+    const nx=Math.floor((UW+g)/(a+g)),ny=Math.floor((UH+g)/(b+g));
+    if(nx<1||ny<1)continue;
+    const bl=[{x:0,y:0,nx,ny,a,b,fl}];let n=nx*ny;
+    if(rot){const rx=nx*(a+g),nx2=Math.floor((UW-rx+g)/(b+g)),ny2=Math.floor((UH+g)/(a+g));
+      if(nx2>0&&ny2>0){bl.push({x:rx,y:0,nx:nx2,ny:ny2,a:b,b:a,fl:1-fl});n+=nx2*ny2}}
+    if(n>best.n)best={n,blocks:bl};
+  }
+  return best;
+}
+function layoutCircle(UW,UH,d,g,stag){
+  const p=d+g,rh=stag?p*.866:p;
+  if(UH<d||UW<d)return{n:0};
+  const ny=Math.floor((UH-d)/rh)+1,n0=Math.floor((UW+g)/p),n1=stag?((n0*p+p/2-g<=UW)?n0:n0-1):n0;
+  return{n:Math.ceil(ny/2)*n0+Math.floor(ny/2)*n1,circle:true,d,p,rh,ny,n0,n1,stag};
+}
+function collect(lay,maxY,cap,g,custom,bottomH=null){
+  const out=[];
+  if(lay.circle){
+    const pts=circPts(lay.d);
+    for(let r=0;r<lay.ny;r++){const y=r*lay.rh;if(y>maxY||out.length>=cap)break;
+      const odd=lay.stag&&r%2,cnt=odd?lay.n1:lay.n0;
+      for(let i=0;i<cnt;i++)out.push({x:i*lay.p+(odd?lay.p/2:0),y,pts});}
+  }else for(const b of lay.blocks){
+    const pts=custom?polyFor(b.fl?90:0).pts:[[0,0],[b.a,0],[b.a,b.b],[0,b.b]];
+    if(custom&&bottomH!==null){
+      for(let j=0;j<b.ny;j++){const y=bottomH-b.b-j*(b.b+g);if(y<0||out.length>=cap)break;
+        for(let i=0;i<b.nx;i++)out.push({x:b.x+i*(b.a+g),y,pts});}
+    }else for(let j=0;j<b.ny;j++){const y=b.y+j*(b.b+g);if(y>maxY||out.length>=cap)break;
+      for(let i=0;i<b.nx;i++)out.push({x:b.x+i*(b.a+g),y,pts});}
+  }
+  return out;
+}
+function raster(pts,cell,w,h){
+  const m=new Uint8Array(w*h),n=pts.length;
+  for(let y=0;y<h;y++){
+    const yc=(y+.5)*cell,xs=[];
+    for(let i=0;i<n;i++){const [x1,y1]=pts[i],[x2,y2]=pts[(i+1)%n];
+      if((y1<=yc&&y2>yc)||(y2<=yc&&y1>yc))xs.push(x1+(yc-y1)/(y2-y1)*(x2-x1));}
+    xs.sort((a,b)=>a-b);
+    for(let k=0;k+1<xs.length;k+=2){const a=Math.max(0,Math.ceil(xs[k]/cell-.5)),b=Math.min(w-1,Math.floor(xs[k+1]/cell-.5));for(let x=a;x<=b;x++)m[y*w+x]=1}
+  }
+  return m;
+}
+// Raster nesting anchored at the material's bottom-left edge (approximate).
+function nestShapes(UW,UH,gap,step,cap,flipRows=false){
+  const t0=performance.now(),angles=[];
+  for(let a=0;a<360;a+=step||360)angles.push(a);
+  if(flipRows&&!angles.some(a=>Math.abs(((a-180+540)%360)-180)<1))angles.push(180);
+  const rots=angles.map(a=>({...polyFor(a),angle:a})),r0=rots[0];
+  const cell=Math.max(Math.min(r0.w,r0.h)/12,Math.max(UW,UH)/240,.5);
+  const k=gap>0?Math.max(1,Math.round(gap/2/cell)):0;
+  const GW=Math.ceil(UW/cell)+2*k,GH=Math.ceil(UH/cell)+2*k,occ=new Uint8Array(GW*GH);
+  const masks=rots.map(r=>{
+    const w=Math.ceil(r.w/cell),h=Math.ceil(r.h/cell),m=raster(r.pts,cell,w,h),dw=w+2*k,dh=h+2*k,d=new Uint8Array(dw*dh),off=[];
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(m[y*w+x])for(let dy=0;dy<=2*k;dy++)for(let dx=0;dx<=2*k;dx++)d[(y+dy)*dw+x+dx]=1;
+    for(let y=0;y<dh;y++)for(let x=0;x<dw;x++)if(d[y*dw+x])off.push(y*GW+x);
+    return{off:Int32Array.from(off),h,maxI:Math.ceil(UW/cell)-w,maxJ:Math.ceil(UH/cell)-h,pts:r.pts,angle:r.angle};
+  }).filter(M=>M.off.length&&M.maxI>=0&&M.maxJ>=0);
+  const out=[],rows=[];let cut=false;const rowTol=Math.max(cell*2,r0.h*.16);
+  const rowIndex=y=>{let ix=-1,dist=Infinity;rows.forEach((ry,i)=>{const d=Math.abs(ry-y);if(d<dist){dist=d;ix=i}});return dist<=rowTol?ix:rows.length};
+  while(masks.length&&out.length<cap){
+    let best=null;
+    for(let ri=0;ri<masks.length;ri++){
+      const M=masks[ri];
+      scan:for(let j=M.maxJ;j>=0;j--){
+        if(best&&j<best.j)break;
+        const band=flipRows?rowIndex(j*cell):0,offset=flipRows&&band%2?Math.round(r0.w/(2*cell)):0;
+        for(let xi=0;xi<=M.maxI;xi++){
+          const i=(offset+xi)%(M.maxI+1);
+          const base=j*GW+i;let ok=true;
+          for(let q=0;q<M.off.length;q++){if(occ[base+M.off[q]]){ok=false;break}}
+          if(ok){
+            const want=band%2?180:0,delta=Math.abs(((M.angle-want+540)%360)-180),penalty=flipRows&&delta>=1?1:0;
+            if(!best||j>best.j||(j===best.j&&(penalty<best.penalty||(penalty===best.penalty&&xi<best.xi))))best={ri,i,j,xi,penalty,band};
+            break scan;
+          }
+        }
+      }
+    }
+    if(!best)break;
+    const M=masks[best.ri],base=best.j*GW+best.i;
+    for(let q=0;q<M.off.length;q++)occ[base+M.off[q]]=1;
+    const y=best.j*cell;out.push({x:best.i*cell,y,pts:M.pts});
+    if(flipRows){if(best.band===rows.length)rows.push(y);else rows[best.band]=(rows[best.band]+y)/2}
+    if(performance.now()-t0>2500){cut=true;break}
+  }
+  return{items:out,cut};
+}
+
+// isometric drawing
+const P=(x,y,z)=>[(x-y)*.866,(x+y)*.5-z];
+let out,bx0,by0,bx1,by1,fs;
+const reset=()=>{out='';bx0=by0=1e9;bx1=by1=-1e9};
+const bb=p=>{bx0=Math.min(bx0,p[0]);bx1=Math.max(bx1,p[0]);by0=Math.min(by0,p[1]);by1=Math.max(by1,p[1])};
+const f1=n=>n.toFixed(1);
+const pstr=q=>q.map(p=>f1(p[0])+','+f1(p[1])).join(' ');
+function poly(p3,cls){const q=p3.map(p=>P(...p));q.forEach(bb);out+=`<polygon class="${cls}" points="${pstr(q)}"/>`}
+function text(p3,s,anchor='middle',angle=0){const p=P(...p3);bb([p[0]-s.length*fs*.3,p[1]-fs]);bb([p[0]+s.length*fs*.6,p[1]+fs*.4]);const tr=angle?` transform="rotate(${angle} ${f1(p[0])} ${f1(p[1])})"`:'';out+=`<text class="lbl" x="${f1(p[0])}" y="${f1(p[1])}" text-anchor="${anchor}" font-size="${f1(fs)}"${tr}>${s}</text>`}
+function line3(a,b,cls){const A=P(...a),B=P(...b);bb(A);bb(B);out+=`<line class="${cls}" x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}"/>`}
+function arrow(a,b,both,label){
+  const A=P(...a),B=P(...b);bb(A);bb(B);
+  out+=`<line class="arw" x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}"/>`;
+  const dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,h=fs*.9;
+  const head=(p,s)=>{const x=p[0]-s*ux*h,y=p[1]-s*uy*h;return`<polygon class="arwh" points="${pstr([p,[x-uy*h*.45,y+ux*h*.45],[x+uy*h*.45,y-ux*h*.45]])}"/>`};
+  out+=head(B,1)+(both?head(A,-1):'');
+  const m=P((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);
+  out+=`<text class="lbl" x="${f1(m[0])}" y="${f1(m[1]-fs*.7)}" text-anchor="middle" font-size="${f1(fs)}" style="stroke-width:${f1(fs*.3)}px">${label}</text>`;
+}
+function hull(pts){
+  pts.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const lo=[];for(const p of pts){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
+  const up=[];for(let i=pts.length-1;i>=0;i--){const p=pts[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
+  up.pop();lo.pop();return lo.concat(up);
+}
+const cap3=(x,cy,cz,R)=>Array.from({length:40},(_,i)=>[x,cy+R*Math.cos(i*Math.PI/20),cz+R*Math.sin(i*Math.PI/20)]);
+function cyl(x0,x1,cy,cz,R,body,cap){
+  const q=hull([...cap3(x0,cy,cz,R),...cap3(x1,cy,cz,R)].map(p=>P(...p)));
+  q.forEach(bb);out+=`<polygon class="${body}" points="${pstr(q)}"/>`;
+  poly(cap3(x1,cy,cz,R),cap);
+}
+function pieces(items,ox,oy,z,useN){
+  let du='',dx='';
+  items.forEach((it,i)=>{
+    const d='M'+it.pts.map(p=>{const q=P(ox+it.x+p[0],oy+it.y+p[1],z);bb(q);return f1(q[0])+','+f1(q[1])}).join('L')+'Z';
+    if(i<useN)du+=d;else dx+=d;
+  });
+  out+=`<path class="pu" d="${du}"/><path class="px" d="${dx}"/>`;
+}
+function finish(){
+  const pad=fs*1.2,w=bx1-bx0+2*pad,h=by1-by0+2*pad;
+  $('svg').outerHTML=`<svg id="svg" role="img" aria-label="Isometric layout" viewBox="${f1(bx0-pad)} ${f1(by0-pad)} ${f1(w)} ${f1(h)}">${out}</svg>`;
+}
+function sceneFlat(o){
+  reset();
+  const {m,W,H,t,items,mar,useN}=o;
+  const Hv=m==='roll'?Math.min(H,Math.max(1.6*W,1300)):H;
+  const te=Math.max(t,Math.max(W,Hv)*.008);
+  const Rr=m==='roll'?Math.sqrt(o.core**2+4*H*t/Math.PI)/2:0,y0=m==='roll'?-Rr:0;
+  fs=(W+Hv+2*Rr)*.866/34;
+  poly([[0,y0,te],[W,y0,te],[W,Hv,te],[0,Hv,te]],'top');
+  poly([[W,y0,0],[W,Hv,0],[W,Hv,te],[W,y0,te]],'sd1');
+  poly([[0,Hv,0],[W,Hv,0],[W,Hv,te],[0,Hv,te]],'sd2');
+  poly([[mar,mar,te],[W-mar,mar,te],[W-mar,Hv-mar,te],[mar,Hv-mar,te]],'mg');
+  pieces(items,mar,mar,te,useN);
+  const off=Math.max(W,Hv)*.035;
+  const dim=off*.62;
+  line3([0,Hv,te],[0,Hv+dim,te],'dimline');
+  line3([W,Hv,te],[W,Hv+dim,te],'dimline');
+  line3([0,Hv+dim,te],[W,Hv+dim,te],'dimline');
+  line3([W,0,te],[W+dim,0,te],'dimline');
+  line3([W,Hv,te],[W+dim,Hv,te],'dimline');
+  line3([W+dim,0,te],[W+dim,Hv,te],'dimline');
+  if(m==='roll'&&Hv>=1100){
+    line3([-dim*.65,0,te],[-dim*.65,1000,te],'ruler');
+    line3([0,0,te],[-dim*.65,0,te],'dimline');
+    line3([0,1000,te],[-dim*.65,1000,te],'dimline');
+    text([-dim*.65-fs*.7,500,te],'1 m','middle',-30);
+  }
+  if(m==='roll'){
+    cyl(0,W,-Rr,Rr,Rr,'rb','rc');
+    [.8,.6,.4].forEach(k=>{if(Rr*k>o.core/2)poly(cap3(W,-Rr,Rr,Rr*k),'ring')});
+    poly(cap3(W,-Rr,Rr,o.core/2),'hole');
+    text([W/2,-Rr*2-off-fs*1.2,0],'Ø'+fmt(Rr*2,0)+' mm roll','middle',30);
+  }
+  text([W/2,Hv+dim+fs*1.2,0],fmt(W,0)+' mm','middle',30);
+  text([W+dim+fs*.7,Hv/2,0],(m==='roll'?fmt(H/1000,1)+' m':fmt(H,0)+' mm'),'middle',-30);
+  finish();
+  return {Hv,te,Rr};
+}
+function sceneSpool(o){
+  reset();
+  const {Wr,Fd,core,Dw,pl,g,mar,n,useN,d}=o,Rf=Fd/2,Rw=Math.min(Dw,Fd)/2,ft=Math.max(3,Wr*.05);
+  const k=Math.max(2,Math.min(24,Math.floor(1200/(pl+g)))),Ys=mar+k*(pl+g),wv=Math.max(d*3,Wr*.04,4),xc=Wr/2;
+  fs=(Wr+Fd+Ys)*.866/34;
+  poly([[xc-wv/2,-Rf,0],[xc+wv/2,-Rf,0],[xc+wv/2,Ys,0],[xc-wv/2,Ys,0]],'top');
+  for(let i=0;i<Math.min(k,n);i++){const y=mar+i*(pl+g);poly([[xc-wv/2,y,0],[xc+wv/2,y,0],[xc+wv/2,y+pl,0],[xc-wv/2,y+pl,0]],i<useN?'pu':'px')}
+  cyl(0,ft,-Rf,Rf,Rf,'fl','fl2');
+  cyl(ft,Wr-ft,-Rf,Rf,Rw,'rb','rc');
+  cyl(Wr-ft,Wr,-Rf,Rf,Rf,'fl','fl2');
+  poly(cap3(Wr,-Rf,Rf,Rw),'ring');
+  poly(cap3(Wr,-Rf,Rf,core/2),'hole');
+  text([Wr/2,-Rf,Fd+fs*1.5],'Ø'+fmt(Fd,0)+' mm flange');
+  text([Wr+fs*1.5,-Rf*.2,0],fmt(Wr,0)+' mm wide','start');
+  text([xc,Ys+fs*2,0],'Ø'+fmt(d,2)+' mm filament, drawn wider','middle');
+  finish();
+  return{k};
+}
+
+function renderPartPreview(){
+  const spool=S.mode==='spool',shape=sh();
+  let w,h,pts;
+  if(spool){w=Math.max(v('pl'),1);h=Math.max(v('t'),1);pts=[[0,0],[w,0],[w,h],[0,h]]}
+  else if(shape==='circle'){w=h=Math.max(v('pw'),1);pts=circPts(w)}
+  else if(shape==='custom'){
+    const p=polyFor(0);w=p.w;h=p.h;pts=p.pts;
+  }else{w=Math.max(v('pw'),1);h=Math.max(v('ph'),1);pts=[[0,0],[w,0],[w,h],[0,h]]}
+  const raw=pts.map(p=>[(p[0]-p[1])*.866,(p[0]+p[1])*.5]);
+  const minX=Math.min(...raw.map(p=>p[0])),maxX=Math.max(...raw.map(p=>p[0]));
+  const minY=Math.min(...raw.map(p=>p[1])),maxY=Math.max(...raw.map(p=>p[1]));
+  const spanX=Math.max(1,maxX-minX),spanY=Math.max(1,maxY-minY),scale=Math.min(136/spanX,58/(spanY+8));
+  const thick=Math.max(3,Math.min(9,v('t')*scale*.65));
+  const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
+  const project=(p,z)=>[75+((p[0]-p[1])*.866-cx)*scale,38+((p[0]+p[1])*.5-cy)*scale-z];
+  const top=pts.map(p=>project(p,thick)),bottom=pts.map(p=>project(p,0));
+  const path=q=>'M'+q.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L')+'Z';
+  const side=top.concat([...bottom].reverse());
+  const all=top.concat(bottom),xs=all.map(p=>p[0]),ys=all.map(p=>p[1]),pad=2;
+  $('partSvg').setAttribute('viewBox',`${Math.min(...xs)-pad} ${Math.min(...ys)-pad} ${Math.max(...xs)-Math.min(...xs)+pad*2} ${Math.max(...ys)-Math.min(...ys)+pad*2}`);
+  $('partSvg').innerHTML=`<path d="${path(side)}" fill="#e7b34c" stroke="#073b4c" stroke-width="1.3"/><path d="${path(top)}" fill="var(--piece)" stroke="#073b4c" stroke-width="1.3"/>`;
+}
+
+function render(){
+  const m=S.mode,shape=sh(),spool=m==='spool',custom=shape==='custom'&&!spool,circ=shape==='circle'&&!spool;
+  $('shapeRow').hidden=spool;$('upRow').hidden=spool;$('rotRow').hidden=spool||circ||(custom&&$('nest').checked);
+  $('lockRow').hidden=!custom||!S.artworkImported;$('lockArtwork').checked=S.artworkLocked;$('pw').disabled=custom&&S.artworkLocked;
+  $('stagRow').hidden=!circ;$('nestRow').hidden=!custom;$('strRow').hidden=spool;
+  F.forEach(f=>{const w=$('w-'+f.id);w.hidden=!f.s();w.querySelector('label').textContent=typeof f.l==='function'?f.l():f.l});
+  const g=v('gap'),mar=v('mar'),qty=Math.max(1,Math.round(v('qty'))),cost=v('cost'),t=v('t'),rho=v('rho'),core=v('core');
+  let n=0,pieceArea=0,stockArea=0,wt=0,W=0,H=0,items=[],note='',pw=v('pw'),ph=circ?pw:(custom?S.base.h*pw:v('ph')),pieceWt=0;
+  const spo={};
+  if(spool){
+    const L=v('sl')*1000,pl=v('pl'),usable=L-2*mar;
+    n=pl>0&&usable>=pl?Math.floor((usable+g)/(pl+g)):0;
+    pieceArea=n*pl;stockArea=L;wt=Math.PI/4*t*t*L*rho/1e6;H=L;
+    spo.Wr=v('rwid');spo.Fd=v('fl');spo.Dw=Math.sqrt(core*core+L*t*t/Math.max(spo.Wr,1));
+  }else{
+    W=m==='sheet'?v('sw'):v('rw');H=m==='sheet'?v('sh'):v('rl')*1000;
+    const UW=W-2*mar,UH=H-2*mar;
+    if(pw>0&&ph>0&&UW>0&&UH>0){
+      const Hv=m==='roll'?Math.min(H,Math.max(1.6*W,1300)):H;
+      if(custom&&$('nest').checked){
+        const win=m==='roll'?Math.min(H,Math.max(2*W,1400)):H,UHw=win-2*mar;
+        const r=nestShapes(UW,UHw,g,+$('nrot').value,1500,$('flipRows').checked);
+        n=r.items.length;items=r.items.filter(it=>it.y<=Hv);
+        if(m==='roll'&&H>win){n=Math.round(n*UH/UHw);note='Roll count is estimated from a nested strip. '}
+        if(r.cut)note+='Nesting stopped early to stay responsive, so the count may be low. ';
+      }else{
+        const lay=circ?layoutCircle(UW,UH,pw,g,$('stag').checked):layoutRect(UW,UH,pw,ph,g,$('rot').checked);
+        n=lay.n;items=lay.n?collect(lay,Hv-mar,1500,g,custom,custom?Math.min(UH,Hv-2*mar):null):[];
+      }
+    }
+    const a=circ?Math.PI*pw*pw/4:custom?S.base.area*pw*pw:pw*ph;
+    pieceArea=n*a;stockArea=W*H;wt=W*H*t*rho/1e6;pieceWt=a*t*rho/1e3;
+  }
+  const yieldP=stockArea>0?Math.min(100,pieceArea/stockArea*100):0;
+  const units=n>0?Math.ceil(qty/n):0,useN=Math.min(qty,n);
+  let costAmount=units;
+  const costBasis=$('costUnit').value;
+  if(n>0){
+    const share=qty/n;
+    const lengthMeters=m==='spool'?v('sl'):m==='roll'?v('rl'):v('sh')/1000;
+    if(costBasis==='meter')costAmount=lengthMeters*share;
+    if(costBasis==='yard')costAmount=lengthMeters*1.0936133*share;
+    if(costBasis==='sqft')costAmount=(m==='spool'?Math.PI*t*v('sl')*1000/1e6:W*H/1e6)*10.7639104*share;
+    if(costBasis==='piece')costAmount=qty;
+  }
+  const totalCost=n>0?cost*costAmount:0;
+  $('warn').hidden=n>0;
+  if(!n)$('warn').textContent="That piece doesn't fit. Reduce its size or the margin, or use bigger material.";
+  $('barMeaning').innerHTML=`<span><i style="background:var(--accent)"></i>Material used ${fmt(yieldP,1)}%</span><span><i style="background:var(--waste);opacity:.65"></i>Waste ${fmt(100-yieldP,1)}%</span>`;
+  $('bar').innerHTML=`<b style="width:${yieldP}%;background:var(--accent)"></b><b style="width:${100-yieldP}%;background:var(--waste);opacity:.55"></b>`;
+  $('bar').setAttribute('aria-label',`Material used ${fmt(yieldP,1)} percent; waste ${fmt(100-yieldP,1)} percent`);
+  const cap=m[0].toUpperCase()+m.slice(1),R=[
+    [cap+' pieces',fmt(n,0)+(note.startsWith('Roll')?' (est.)':'')],
+    ['Yield',fmt(yieldP,1)+'%'],['Waste (gaps, margins, offcuts)',fmt(100-yieldP,1)+'%'],
+    [cap+'s needed',n?fmt(units,0):'-'],['Spare pieces',n?fmt(units*n-qty,0):'-'],
+    [cap+' weight',fmt(wt,2)+' kg']];
+  if(m==='roll')R.push(['Per meter',fmt(W/1000,2)+' m², '+fmt(W*t*rho/1000,2)+' kg']);
+  if(!spool)R.push(['Weight per piece',fmt(pieceWt,1)+' g']);
+  R.push(['Cost per piece',n?money(totalCost/qty):'-'],['Total for '+fmt(qty,0)+' pieces',n?money(totalCost):'-','tot']);
+  $('res').innerHTML=R.map(r=>`<div class="${r[2]||''}"><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('');
+
+  let chips;
+  if(spool){
+    const s=sceneSpool({...spo,core,pl:v('pl'),g,mar,n,useN,d:t});
+    chips=[['Spool length',fmt(v('sl'),0)+' m'],['Filament','Ø'+fmt(t,2)+' mm'],['Wound Ø',fmt(spo.Dw,0)+' mm'],['Flange Ø',fmt(spo.Fd,0)+' mm'],['Core Ø',fmt(core,0)+' mm'],['Net weight',fmt(wt,2)+' kg']];
+    if(spo.Dw>spo.Fd)note+='The filament will not fit on this reel. Increase the flange diameter or reel width. ';
+  }else{
+    const s=sceneFlat({m,W,H,t,items,mar,useN,core,str:$('str').value});
+    chips=m==='sheet'?[['Sheet',fmt(W,0)+' × '+fmt(H,0)+' mm'],['Thickness',fmt(t,2)+' mm'],['Weight',fmt(wt,2)+' kg']]
+      :[['Roll width',fmt(W,0)+' mm'],['Length',fmt(H/1000,1)+' m'],['Thickness',fmt(t,2)+' mm'],['Roll Ø',fmt(s.Rr*2,0)+' mm'],['Per meter',fmt(W/1000,2)+' m², '+fmt(W*t*rho/1000,2)+' kg'],['Total weight',fmt(wt,2)+' kg']];
+    if(s.te>t*1.5)note+='Thickness is exaggerated in the drawing. ';
+    if(m==='roll'&&s.Hv<H)note+=`Showing the first ${fmt(s.Hv/1000,1)} m of the roll. `;
+    if(items.length>=1500)note+='Preview is capped at 1,500 pieces. ';
+  }
+  $('chips').innerHTML=chips.map(c=>`<span>${c[0]} <b>${c[1]}</b></span>`).join('');
+  $('legend').innerHTML=`<span><i style="background:var(--piece)"></i>Pieces you need</span>`+(n>useN?`<span><i style="border:1px dashed var(--piece-line)"></i>Spare pieces</span>`:'');
+  const stretch=spool?'':$('str').value,xColor=stretch==='x'?'#05a88d':'#073b4c',yColor=stretch==='y'?'#05a88d':m==='roll'||spool?'#ef6a24':'#073b4c';
+  const xLabel=stretch==='x'?'Stretch':'',yLabel=spool?'Unwind':m==='roll'?(stretch==='y'?'Stretch / unroll':'Unroll'):stretch==='y'?'Stretch along length':'';
+  const labels=[xLabel,yLabel].filter(Boolean);
+  if(!labels.length)labels.push('No stretch direction');
+  $('orientation').innerHTML=`<svg class="orient-cross" viewBox="0 0 36 36" aria-hidden="true"><path d="M5 18H31" fill="none" stroke="${xColor}" stroke-width="1.5"/><path d="M2 18l5-3v6zM34 18l-5-3v6z" fill="${xColor}"/><path d="M18 5V31" fill="none" stroke="${yColor}" stroke-width="1.5"/><path d="M18 2l-3 5h6zM18 34l-3-5h6z" fill="${yColor}"/></svg><div class="orientation-keys">${labels.map(label=>`<span>${label}</span>`).join('')}</div>`;
+  renderPartPreview();
+}
+
+const SAVED_KEY='cutYieldPlanner.savedParts.v1';
+function readSaved(){
+  try{const data=JSON.parse(localStorage.getItem(SAVED_KEY)||'[]');return Array.isArray(data)?data:null}catch{return null}
+}
+function writeSaved(items){try{localStorage.setItem(SAVED_KEY,JSON.stringify(items));return true}catch{return false}}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderSaved(){
+  const items=readSaved();
+  if(!items){$('savedCount').textContent='Saved parts need browser storage, which is unavailable on this page.';$('savedList').innerHTML='';$('saveProject').disabled=true;return}
+  $('saveProject').disabled=false;
+  $('savedCount').textContent=`${items.length} of 10 saved · Saving the same project name replaces its settings.`;
+  $('savedList').innerHTML=items.length?items.map((item,i)=>`<div class="saved-item"><div><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.material)} · ${escapeHtml(item.mode)} · ${fmt(Number(item.fields?.qty)||0,0)} pieces</small></div><div class="saved-actions"><button type="button" data-jpg="${i}" title="Download a JPG of this saved part">Download JPG</button><button type="button" data-load="${i}">Load</button><button type="button" class="remove" data-remove="${i}">Remove</button></div></div>`).join(''):'<p class="small">No saved parts yet.</p>';
+}
+function capturePart(name=$('projectName').value.trim()){
+  return {name,material:S.materialName,mode:S.mode,fields:Object.fromEntries(F.map(f=>[f.id,v(f.id)])),shape:sh(),base:S.base,artworkImported:S.artworkImported,artworkLocked:S.artworkLocked,fileName:$('fileLabel').title||$('fileLabel').textContent,fileStatus:$('fname').textContent,stretch:$('str').value,costUnit:$('costUnit').value,rot:$('rot').checked,stag:$('stag').checked,nest:$('nest').checked,nrot:$('nrot').value,flipRows:$('flipRows').checked,savedAt:Date.now()};
+}
+function applyPartState(item){
+  const material=MAT.find(m=>m.n===item.material);if(material)applyMat(material);else S.mode=item.mode;
+  $('projectName').value=item.name||'';
+  Object.entries(item.fields||{}).forEach(([id,value])=>{if($(id))$(id).value=String(value)});
+  $('shape').value=item.shape||'rect';S.base=item.base||S.base;S.baseId++;
+  S.artworkImported=!!item.artworkImported;S.artworkLocked=!!item.artworkLocked;
+  $('lockArtwork').checked=S.artworkLocked;$('fileLabel').textContent=item.fileName||'Upload artwork to nest';$('fileLabel').title=item.fileName||'';$('fname').textContent=item.fileStatus||'';
+  $('str').value=item.stretch??'x';$('costUnit').value=item.costUnit||S.mode;
+  $('rot').checked=item.rot!==false;$('stag').checked=item.stag!==false;$('nest').checked=item.nest!==false;$('nrot').value=item.nrot||'90';$('flipRows').checked=item.flipRows!==false;
+  render();
+}
+function saveCurrentPart(){
+  const items=readSaved();if(!items){$('saveStatus').textContent='Browser storage is unavailable, so this part cannot be saved here.';return}
+  const name=$('projectName').value.trim();if(!name){$('saveStatus').textContent='Enter a project name before saving.';$('projectName').focus();return}
+  if(F.some(f=>isLengthField(f)&&$(f.id).value.trim()&&!Number.isFinite(parseLength($(f.id).value,f.u)))){$('saveStatus').textContent='Finish correcting the measurement field before saving.';return}
+  const key=name.toLocaleLowerCase(),index=items.findIndex(item=>String(item.name).trim().toLocaleLowerCase()===key);
+  if(index<0&&items.length>=10){$('saveStatus').textContent='The archive is full. Remove a saved part before adding another.';return}
+  const record=capturePart(name);
+  if(index<0)items.unshift(record);else items[index]=record;
+  if(!writeSaved(items)){$('saveStatus').textContent='Could not write to browser storage.';return}
+  $('saveStatus').textContent=index<0?`Saved “${name}”.`:`Updated the saved settings for “${name}”.`;
+  renderSaved();
+}
+function loadSavedPart(index){
+  const items=readSaved(),item=items?.[index];if(!item)return;
+  applyPartState(item);$('saveStatus').textContent=`Loaded “${item.name}”.`;
+}
+function savedReport(item){
+  const source=$('svg'),svg=source.cloneNode(true),props=['fill','stroke','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','fill-opacity','stroke-opacity','opacity','font-family','font-size','font-weight','text-anchor','vector-effect'];
+  svg.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  [svg,...svg.querySelectorAll('*')].forEach(el=>{const cs=getComputedStyle(el);props.forEach(p=>{const value=cs.getPropertyValue(p);if(value&&value!=='none')el.setAttribute(p,value)})});
+  return {title:item.name||'Yield Tool part',material:S.materialName,mode:S.mode,viewBox:svg.getAttribute('viewBox')||'0 0 1000 600',svg:new XMLSerializer().serializeToString(svg),chips:[...$('chips').querySelectorAll('span')].map(el=>el.textContent.trim()),results:[...$('res').querySelectorAll('div')].map(el=>({label:el.querySelector('dt')?.textContent||'',value:el.querySelector('dd')?.textContent||''}))};
+}
+function downloadSavedJpg(index){
+  const items=readSaved(),item=items?.[index];if(!item)return;
+  if(F.some(f=>isLengthField(f)&&$(f.id).value.trim()&&!Number.isFinite(parseLength($(f.id).value,f.u)))){$('saveStatus').textContent='Finish correcting the measurement field before exporting.';return}
+  const current=capturePart();applyPartState(item);const report=savedReport(item);applyPartState(current);
+  const image=new Image(),url=URL.createObjectURL(new Blob([report.svg],{type:'image/svg+xml;charset=utf-8'}));
+  image.onload=()=>{
+    URL.revokeObjectURL(url);
+    const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=1050;const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#f4f7f6';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle='#073b4c';ctx.font='700 38px system-ui, sans-serif';ctx.fillText('Cut Yield Planner',64,70);
+    ctx.fillStyle='#526c75';ctx.font='20px system-ui, sans-serif';ctx.fillText(`${report.material} · ${report.mode}`,64,105);
+    ctx.fillStyle='#073b4c';ctx.font='700 30px system-ui, sans-serif';ctx.fillText(report.title,64,160);
+    ctx.fillStyle='#fff';ctx.strokeStyle='#cbd8da';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(48,190,925,790,18);ctx.fill();ctx.stroke();
+    const vb=report.viewBox.split(/[ ,]+/).map(Number),vw=vb[2]||1000,vh=vb[3]||600,scale=Math.min(865/vw,680/vh);ctx.drawImage(image,78+(865-vw*scale)/2,245+(680-vh*scale)/2,vw*scale,vh*scale);
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.roundRect(1005,190,547,790,18);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#073b4c';ctx.font='700 24px system-ui, sans-serif';ctx.fillText('Part results',1040,235);
+    const chips=report.chips.slice(0,6);ctx.fillStyle='#526c75';ctx.font='16px system-ui, sans-serif';chips.forEach((chip,i)=>ctx.fillText(chip,1040,275+i*27));
+    let y=465;report.results.forEach(row=>{if(y>930)return;ctx.strokeStyle='#d8e1e2';ctx.beginPath();ctx.moveTo(1040,y-22);ctx.lineTo(1515,y-22);ctx.stroke();ctx.fillStyle='#526c75';ctx.font='15px system-ui, sans-serif';ctx.fillText(row.label,1040,y);ctx.fillStyle='#073b4c';ctx.font='700 19px system-ui, sans-serif';ctx.textAlign='right';ctx.fillText(row.value,1515,y);ctx.textAlign='left';y+=51});
+    ctx.fillStyle='#526c75';ctx.font='14px system-ui, sans-serif';ctx.fillText('Measurements shown in millimetres unless indicated.',64,1020);
+    canvas.toBlob(blob=>{if(!blob){$('saveStatus').textContent='Could not create the JPG in this browser.';return}const link=document.createElement('a'),file=(report.title.replace(/[\\/:*?"<>|]+/g,'-').trim().slice(0,80)||'yield-tool-part')+'.jpg';link.href=URL.createObjectURL(blob);link.download=file;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);$('saveStatus').textContent=`Downloaded “${file}”.`},'image/jpeg',.92);
+  };
+  image.onerror=()=>{URL.revokeObjectURL(url);$('saveStatus').textContent='Could not render the saved part image.'};image.src=url;
+}
+$('saveProject').addEventListener('click',saveCurrentPart);
+$('savedList').addEventListener('click',e=>{
+  const jpg=e.target.closest('[data-jpg]'),load=e.target.closest('[data-load]'),remove=e.target.closest('[data-remove]');
+  if(jpg)downloadSavedJpg(Number(jpg.dataset.jpg));
+  if(load)loadSavedPart(Number(load.dataset.load));
+  if(remove){const items=readSaved();if(!items)return;items.splice(Number(remove.dataset.remove),1);if(writeSaved(items)){$('saveStatus').textContent='Removed the saved part.';renderSaved()}}
+});
+applyMat(MAT[0]);
+renderSaved();
+</script>
+</body>
+</html>
