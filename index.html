@@ -38,7 +38,7 @@ h2{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--mute)}
 .field .nw select{max-width:82px;font-size:13px}
 #w-cost{grid-template-columns:1fr 190px}#w-cost input{width:68px}#w-cost .nw select{width:74px}
 .field .u{font-size:12px;color:var(--mute);min-width:30px}
-.project-field{display:grid;gap:5px}.project-field label{font-size:12px;font-weight:600;color:var(--mute)}.project-field input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);font:inherit}
+.project-field{display:block}.project-field input{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);font:inherit}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 select{padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
 .chk{display:flex;gap:8px;align-items:center}
@@ -58,7 +58,6 @@ select{padding:6px;border:1px solid var(--line);border-radius:6px;background:var
 .fl{fill:var(--fl)} .fl2{fill:var(--fl2);stroke:var(--stock-line);stroke-width:1;vector-effect:non-scaling-stroke}
 .ring{fill:none;stroke:var(--stock-line);stroke-width:1;stroke-opacity:.6;vector-effect:non-scaling-stroke}
 .hole{fill:var(--mat);stroke:var(--stock-line);stroke-width:1;vector-effect:non-scaling-stroke}
-.ruler{stroke:var(--accent);stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
 .arw{stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
 .arwh{fill:var(--ink)}
 .lbl{fill:#4b5357;paint-order:normal;stroke:none}
@@ -88,7 +87,6 @@ h2{margin-top:8px;text-transform:uppercase;letter-spacing:.07em;font-size:11px;c
 .right{gap:14px}.right>.panel:first-child{padding:12px}.mat{position:relative;background-color:#f3f5f4;background-image:none;border:0;border-radius:9px;padding:12px}.mat>svg{max-height:min(58vh,650px);min-height:330px}
 .orientation{position:absolute;right:20px;bottom:20px;z-index:2;display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #d8e0e1;border-radius:9px;background:rgba(255,255,255,.96);color:#073b4c;box-shadow:0 2px 8px rgba(7,59,76,.08);font-size:12px}.orient-cross{display:block;width:34px;height:34px;flex:none}.orientation-keys{display:grid;gap:2px;white-space:nowrap}.orientation-keys span{font-size:11px;color:#58717a}
 .part-preview{position:absolute;left:20px;top:20px;z-index:2;width:182px;padding:10px 12px 8px;border:1px solid #d8e0e1;border-radius:11px;background:rgba(255,255,255,.96);color:#58717a;box-shadow:0 2px 8px rgba(7,59,76,.08);font-size:12px}.part-preview svg{display:block;width:100%;height:77px}.part-preview-title{font-weight:600;color:#073b4c}
-.dimline{stroke:#778388;stroke-width:1.2;vector-effect:non-scaling-stroke}
 .chips{margin:10px 5px 0}.preview-meta{margin-top:7px}.preview-meta .legend{margin:0}
 .res{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:0}.res div{border:1px solid var(--line);border-radius:9px;background:#fff;padding:11px 13px;display:block}.res dt{font-size:12px}.res dd{text-align:left;margin-top:4px;font-size:19px}.res .tot{background:#e3f5f1;border-color:#9ddbcf}.res .tot dd{font-size:24px;color:#073b4c}
 .bar{height:12px;margin:4px 0 12px}.bar-meaning{display:flex;justify-content:space-between;gap:10px;margin:4px 2px 5px;color:var(--mute);font-size:12px}.bar-meaning span{display:flex;align-items:center;gap:6px}.bar-meaning i{display:inline-block;width:9px;height:9px;border-radius:2px}.warn{padding:10px 12px;background:#fff2ed;border-radius:7px}
@@ -102,8 +100,7 @@ h2{margin-top:8px;text-transform:uppercase;letter-spacing:.07em;font-size:11px;c
 </header>
 <div class="app">
   <section class="panel controls" aria-label="Inputs">
-    <div class="project-field"><label for="projectName">Project</label><input id="projectName" type="text" placeholder="Name this project" autocomplete="off"></div>
-    <h2>Material</h2>
+    <div class="project-field"><input id="projectName" type="text" placeholder="Name this project" aria-label="Project name for saved part" autocomplete="off"></div>
     <div class="dd">
       <button class="ddbtn" id="matBtn" aria-haspopup="dialog" aria-expanded="false"><span id="matLbl">Choose material</span><span aria-hidden="true">▾</span></button>
       <div class="menu" id="matMenu" role="dialog" aria-label="Choose material" hidden></div>
@@ -114,15 +111,13 @@ h2{margin-top:8px;text-transform:uppercase;letter-spacing:.07em;font-size:11px;c
       <button data-mode="spool" aria-pressed="false">Spool</button>
     </div>
     <div id="f-mat" class="controls"></div>
-    <p class="small">Measurements accept mm, cm, in, or ft and convert to the displayed unit.</p>
     <div class="row" id="strRow"><label for="str">Stretch direction</label>
       <select id="str"><option value="x">Across width</option><option value="y">Along length</option><option value="">None</option></select></div>
-    <h2>Piece</h2>
     <div class="row" id="shapeRow"><label for="shape">Shape</label>
       <select id="shape"><option value="rect">Rectangle</option><option value="circle">Circle</option><option value="custom">Custom outline</option></select></div>
     <div id="upRow" class="controls">
       <label class="filebtn"><span class="filebtn-name" id="fileLabel">Upload artwork to nest</span><input type="file" id="file" accept=".svg,.dxf,image/svg+xml,application/dxf" hidden></label>
-      <p class="small" id="fname">Supported: SVG and DXF. Artwork nests on the selected material.</p>
+      <p class="small" id="fname">Supported: SVG and DXF.</p>
       <label class="chk" id="lockRow" hidden><input type="checkbox" id="lockArtwork"> Lock artwork size</label>
     </div>
     <div id="f-piece" class="controls"></div>
@@ -134,7 +129,6 @@ h2{margin-top:8px;text-transform:uppercase;letter-spacing:.07em;font-size:11px;c
         <select id="nrot"><option value="0">None</option><option value="90" selected>Every 90°</option><option value="45">Every 45°</option></select></div>
       <label class="chk"><input type="checkbox" id="flipRows" checked> Flip alternate rows to interlock</label>
     </div>
-    <h2>Order and cost</h2>
     <div id="f-cost" class="controls"></div>
   </section>
 
@@ -167,20 +161,28 @@ const MAT=[
  {n:'Aluminium',m:'sheet',f:{sw:600,sh:1200,t:1.5,rho:2.7,cost:55}},
  {n:'MDF',m:'sheet',f:{sw:600,sh:1200,t:6,rho:.75,cost:18}},
  {n:'Birch plywood',m:'sheet',f:{sw:610,sh:1220,t:6,rho:.68,cost:34}},
- {n:'Polycarbonate sheet',m:'sheet',f:{sw:600,sh:1200,t:3,rho:1.2,cost:55}},
- {n:'HDPE sheet',m:'sheet',f:{sw:610,sh:1220,t:3,rho:.95,cost:40}},
+ {n:'Polycarbonate',m:'sheet',f:{sw:600,sh:1200,t:3,rho:1.2,cost:55}},
+ {n:'HDPE',m:'sheet',f:{sw:610,sh:1220,t:3,rho:.95,cost:40}},
  {n:'Cardboard',m:'sheet',f:{sw:600,sh:900,t:3,rho:.7,cost:6}},
  {n:'Adhesive vinyl',m:'roll',f:{rw:610,rl:25,t:.1,rho:1.4,cost:45,core:76},str:''},
- {n:'Cotton fabric',m:'roll',f:{rw:1500,rl:20,t:.4,rho:.5,cost:60,core:76},str:'x'},
+ {n:'Cotton',m:'roll',f:{rw:1500,rl:20,t:.4,rho:.5,cost:60,core:76},str:'x'},
  {n:'Kraft paper',m:'roll',f:{rw:900,rl:50,t:.1,rho:.8,cost:20,core:76},str:''},
- {n:'Canvas fabric',m:'roll',f:{rw:1500,rl:10,t:.6,rho:.55,cost:75,core:76},str:'x'},
+ {n:'Canvas',m:'roll',f:{rw:1500,rl:10,t:.6,rho:.55,cost:75,core:76},str:'x'},
  {n:'Felt',m:'roll',f:{rw:1500,rl:10,t:2,rho:.3,cost:48,core:76},str:'x'},
  {n:'Leatherette vinyl',m:'roll',f:{rw:1370,rl:10,t:.8,rho:1.2,cost:85,core:76},str:''},
- {n:'PLA filament',m:'spool',f:{sl:335,t:1.75,rho:1.24,cost:22,core:50,fl:200,rwid:60}},
- {n:'PETG filament',m:'spool',f:{sl:327,t:1.75,rho:1.27,cost:24,core:50,fl:200,rwid:60}},
- {n:'TPU filament',m:'spool',f:{sl:343,t:1.75,rho:1.21,cost:30,core:50,fl:200,rwid:60}},
- {n:'ABS filament',m:'spool',f:{sl:330,t:1.75,rho:1.04,cost:22,core:50,fl:200,rwid:60}},
- {n:'Nylon filament',m:'spool',f:{sl:320,t:1.75,rho:1.14,cost:32,core:50,fl:200,rwid:60}},
+ {n:'Woven',m:'roll',f:{rw:1500,rl:20,t:.5,rho:.5,cost:60,core:76},str:'x'},
+ {n:'Knit',m:'roll',f:{rw:1500,rl:20,t:.6,rho:.45,cost:65,core:76},str:'x'},
+ {n:'TPU',m:'roll',f:{rw:1000,rl:10,t:.5,rho:1.2,cost:80,core:76},str:''},
+ {n:'Jersey',m:'roll',f:{rw:1500,rl:20,t:.6,rho:.45,cost:65,core:76},str:'x'},
+ {n:'Ripstop',m:'roll',f:{rw:1500,rl:20,t:.3,rho:.4,cost:70,core:76},str:'x'},
+ {n:'Non-woven',m:'roll',f:{rw:1500,rl:20,t:1,rho:.3,cost:35,core:76},str:'x'},
+ {n:'Foam',m:'roll',f:{rw:1000,rl:5,t:3,rho:.08,cost:45,core:76},str:''},
+ {n:'Rubber',m:'roll',f:{rw:1000,rl:10,t:1,rho:1.1,cost:90,core:76},str:''},
+ {n:'PLA',m:'spool',f:{sl:335,t:1.75,rho:1.24,cost:22,core:50,fl:200,rwid:60}},
+ {n:'PETG',m:'spool',f:{sl:327,t:1.75,rho:1.27,cost:24,core:50,fl:200,rwid:60}},
+ {n:'TPU',m:'spool',f:{sl:343,t:1.75,rho:1.21,cost:30,core:50,fl:200,rwid:60}},
+ {n:'ABS',m:'spool',f:{sl:330,t:1.75,rho:1.04,cost:22,core:50,fl:200,rwid:60}},
+ {n:'Nylon',m:'spool',f:{sl:320,t:1.75,rho:1.14,cost:32,core:50,fl:200,rwid:60}},
  {n:'Polyester thread',m:'spool',f:{sl:500,t:.4,rho:1.38,cost:6,core:20,fl:45,rwid:60}},
 ];
 const sh=()=>$('shape').value;
@@ -199,7 +201,7 @@ const F=[
  {g:'f-piece',id:'ph',l:'Piece height',v:80,u:'mm',s:()=>S.mode!=='spool'&&sh()==='rect'},
  {g:'f-piece',id:'pl',l:'Piece length',v:350,u:'mm',s:()=>S.mode==='spool'},
  {g:'f-piece',id:'gap',l:()=>S.mode==='spool'?'Cut gap':'Gap between pieces',v:3,u:'mm',st:.5,s:()=>true},
- {g:'f-piece',id:'mar',l:()=>S.mode==='spool'?'Waste at each end':(/fabric|cloth/i.test(S.materialName)?'Selvedge margin':'Edge margin'),v:8,u:'mm',st:.5,s:()=>true},
+ {g:'f-piece',id:'mar',l:()=>S.mode==='spool'?'Waste at each end':(/fabric|cloth|textile|cotton|canvas|felt|silk|linen|wool|denim/i.test(S.materialName)?'Selvedge margin':'Edge margin'),v:8,u:'mm',st:.5,s:()=>true},
  {g:'f-cost',id:'qty',l:'Pieces needed',v:100,u:'',s:()=>true},
  {g:'f-cost',id:'cost',l:'Cost per',v:22,u:'$',st:.5,s:()=>true},
 ];
@@ -242,16 +244,18 @@ $('lockArtwork').addEventListener('change',()=>{S.artworkLocked=$('lockArtwork')
 
 // material menu
 const menu=$('matMenu');
-menu.innerHTML=`<label class="material-search"><input id="matSearch" type="search" placeholder="Search materials…" aria-label="Search materials"></label><div class="material-options" id="matOptions"></div>`;
+menu.innerHTML=`<label class="material-search"><input id="matSearch" type="search" placeholder="Search or add a material…" aria-label="Search or add a material name"></label><div class="material-options" id="matOptions"></div>`;
 function showMaterials(query=''){
-  const q=query.trim().toLowerCase(),groups=[['sheet','Sheets'],['roll','Rolls'],['spool','Spools']];
-  $('matOptions').innerHTML=groups.map(([kind,title])=>{
+  const name=query.trim(),q=name.toLowerCase(),groups=[['sheet','Sheets'],['roll','Rolls'],['spool','Spools']];
+  const list=groups.map(([kind,title])=>{
     const matches=MAT.map((x,i)=>({x,i})).filter(({x})=>x.m===kind&&(`${x.n} ${x.m} ${x.f.t} mm`).toLowerCase().includes(q));
     return matches.length?`<div class="grp">${title}</div>`+matches.map(({x,i})=>{
       const detail=x.m==='sheet'?`${x.f.sw} × ${x.f.sh} mm · ${x.f.t} mm`:x.m==='roll'?`${x.f.rw} mm wide · ${x.f.rl} m`:`Ø ${x.f.t} mm · ${x.f.sl} m`;
       return `<button role="option" data-i="${i}">${x.n}<small>${detail}</small></button>`;
     }).join(''):'';
-  }).join('')||'<div class="grp">No materials found</div>';
+  }).join('');
+  const exact=MAT.some(x=>x.n.toLowerCase()===q),custom=name&&!exact?`<div class="grp">Custom material</div><button role="option" data-custom="${escapeHtml(name)}">Use “${escapeHtml(name)}”</button>`:'';
+  $('matOptions').innerHTML=(list||'<div class="grp">No matching materials</div>')+custom;
 }
 showMaterials();
 $('matSearch').addEventListener('input',e=>showMaterials(e.target.value));
@@ -259,7 +263,11 @@ function setMenu(o){menu.hidden=!o;$('matBtn').setAttribute('aria-expanded',o)}
 $('matBtn').onclick=e=>{e.stopPropagation();const opening=menu.hidden;setMenu(opening);if(opening){$('matSearch').value='';showMaterials();$('matSearch').focus()}};
 document.addEventListener('click',e=>{if(!menu.contains(e.target))setMenu(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){setMenu(false);$('matBtn').focus()}});
-menu.onclick=e=>{const b=e.target.closest('button');if(b)applyMat(MAT[b.dataset.i])};
+menu.onclick=e=>{const custom=e.target.closest('[data-custom]');if(custom){applyCustomMaterial(custom.dataset.custom);return}const b=e.target.closest('[data-i]');if(b)applyMat(MAT[b.dataset.i])};
+function applyCustomMaterial(name){
+  name=name.trim();if(!name)return;
+  S.materialName=name;$('matLbl').textContent=name;setMenu(false);render();
+}
 function applyMat(x){
   const modeChanged=S.mode!==x.m;
   S.mode=x.m;
@@ -283,7 +291,7 @@ function setBase(pts,name){
   S.base={pts:q,h:(y1-y0)/w,area:Math.abs(a)/2};S.baseId++;
   $('fname').textContent=name;
 }
-(function(){const p=[];for(let i=0;i<10;i++){const r=i%2?.42:1,a=-Math.PI/2+i*Math.PI/5;p.push([Math.cos(a)*r,Math.sin(a)*r])}setBase(p,'Supported: SVG and DXF. Artwork nests on the selected material.')})();
+(function(){const p=[];for(let i=0;i<10;i++){const r=i%2?.42:1,a=-Math.PI/2+i*Math.PI/5;p.push([Math.cos(a)*r,Math.sin(a)*r])}setBase(p,'Supported: SVG and DXF.')})();
 function parseDxfOutline(text){
   const lines=text.replace(/\r/g,'').split('\n'),pairs=[];
   for(let i=0;i+1<lines.length;i+=2)pairs.push([lines[i].trim(),lines[i+1].trim()]);
@@ -465,7 +473,6 @@ const f1=n=>n.toFixed(1);
 const pstr=q=>q.map(p=>f1(p[0])+','+f1(p[1])).join(' ');
 function poly(p3,cls){const q=p3.map(p=>P(...p));q.forEach(bb);out+=`<polygon class="${cls}" points="${pstr(q)}"/>`}
 function text(p3,s,anchor='middle',angle=0){const p=P(...p3);bb([p[0]-s.length*fs*.3,p[1]-fs]);bb([p[0]+s.length*fs*.6,p[1]+fs*.4]);const tr=angle?` transform="rotate(${angle} ${f1(p[0])} ${f1(p[1])})"`:'';out+=`<text class="lbl" x="${f1(p[0])}" y="${f1(p[1])}" text-anchor="${anchor}" font-size="${f1(fs)}"${tr}>${s}</text>`}
-function line3(a,b,cls){const A=P(...a),B=P(...b);bb(A);bb(B);out+=`<line class="${cls}" x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}"/>`}
 function arrow(a,b,both,label){
   const A=P(...a),B=P(...b);bb(A);bb(B);
   out+=`<line class="arw" x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}"/>`;
@@ -487,13 +494,14 @@ function cyl(x0,x1,cy,cz,R,body,cap){
   q.forEach(bb);out+=`<polygon class="${body}" points="${pstr(q)}"/>`;
   poly(cap3(x1,cy,cz,R),cap);
 }
-function pieces(items,ox,oy,z,useN){
+function pieces(items,ox,oy,z,useN,clipId=null){
   let du='',dx='';
   items.forEach((it,i)=>{
-    const d='M'+it.pts.map(p=>{const q=P(ox+it.x+p[0],oy+it.y+p[1],z);bb(q);return f1(q[0])+','+f1(q[1])}).join('L')+'Z';
+    const d='M'+it.pts.map(p=>{const q=P(ox+it.x+p[0],oy+it.y+p[1],z);if(!clipId)bb(q);return f1(q[0])+','+f1(q[1])}).join('L')+'Z';
     if(i<useN)du+=d;else dx+=d;
   });
-  out+=`<path class="pu" d="${du}"/><path class="px" d="${dx}"/>`;
+  const clip=clipId?` clip-path="url(#${clipId})"`:'';
+  out+=`<path class="pu" d="${du}"${clip}/><path class="px" d="${dx}"${clip}/>`;
 }
 function finish(){
   const pad=fs*1.2,w=bx1-bx0+2*pad,h=by1-by0+2*pad;
@@ -509,30 +517,24 @@ function sceneFlat(o){
   poly([[0,y0,te],[W,y0,te],[W,Hv,te],[0,Hv,te]],'top');
   poly([[W,y0,0],[W,Hv,0],[W,Hv,te],[W,y0,te]],'sd1');
   poly([[0,Hv,0],[W,Hv,0],[W,Hv,te],[0,Hv,te]],'sd2');
+  const clipPts=[[0,0,te],[W,0,te],[W,Hv,te],[0,Hv,te]].map(p=>P(...p));
+  out+=`<defs><clipPath id="stockClip"><polygon points="${pstr(clipPts)}"/></clipPath></defs>`;
   poly([[mar,mar,te],[W-mar,mar,te],[W-mar,Hv-mar,te],[mar,Hv-mar,te]],'mg');
-  pieces(items,mar,mar,te,useN);
-  const off=Math.max(W,Hv)*.035;
-  const dim=off*.62;
-  line3([0,Hv,te],[0,Hv+dim,te],'dimline');
-  line3([W,Hv,te],[W,Hv+dim,te],'dimline');
-  line3([0,Hv+dim,te],[W,Hv+dim,te],'dimline');
-  line3([W,0,te],[W+dim,0,te],'dimline');
-  line3([W,Hv,te],[W+dim,Hv,te],'dimline');
-  line3([W+dim,0,te],[W+dim,Hv,te],'dimline');
-  if(m==='roll'&&Hv>=1100){
-    line3([-dim*.65,0,te],[-dim*.65,1000,te],'ruler');
-    line3([0,0,te],[-dim*.65,0,te],'dimline');
-    line3([0,1000,te],[-dim*.65,1000,te],'dimline');
-    text([-dim*.65-fs*.7,500,te],'1 m','middle',-30);
+  let drawItems=items;
+  if(m==='roll'&&items.length){
+    const maxY=Math.max(...items.map(it=>it.y+Math.max(...it.pts.map(p=>p[1]))));
+    const shift=(Hv-2*mar)-maxY;
+    drawItems=items.map(it=>({...it,y:it.y+shift}));
   }
+  pieces(drawItems,mar,mar,te,useN,'stockClip');
   if(m==='roll'){
     cyl(0,W,-Rr,Rr,Rr,'rb','rc');
     [.8,.6,.4].forEach(k=>{if(Rr*k>o.core/2)poly(cap3(W,-Rr,Rr,Rr*k),'ring')});
     poly(cap3(W,-Rr,Rr,o.core/2),'hole');
-    text([W/2,-Rr*2-off-fs*1.2,0],'Ø'+fmt(Rr*2,0)+' mm roll','middle',30);
+    text([W/2,-Rr*2-fs*3.2,0],'Ø'+fmt(Rr*2,0)+' mm','middle',30);
   }
-  text([W/2,Hv+dim+fs*1.2,0],fmt(W,0)+' mm','middle',30);
-  text([W+dim+fs*.7,Hv/2,0],(m==='roll'?fmt(H/1000,1)+' m':fmt(H,0)+' mm'),'middle',-30);
+  text([W/2,Hv+fs*1.8,0],fmt(W,0)+' mm','middle',30);
+  text([W+fs*1.8,Hv/2,0],(m==='roll'?fmt(H/1000,1)+' m':fmt(H,0)+' mm'),'middle',-30);
   finish();
   return {Hv,te,Rr};
 }
@@ -575,7 +577,9 @@ function renderPartPreview(){
   const side=top.concat([...bottom].reverse());
   const all=top.concat(bottom),xs=all.map(p=>p[0]),ys=all.map(p=>p[1]),pad=2;
   $('partSvg').setAttribute('viewBox',`${Math.min(...xs)-pad} ${Math.min(...ys)-pad} ${Math.max(...xs)-Math.min(...xs)+pad*2} ${Math.max(...ys)-Math.min(...ys)+pad*2}`);
-  $('partSvg').innerHTML=`<path d="${path(side)}" fill="#e7b34c" stroke="#073b4c" stroke-width="1.3"/><path d="${path(top)}" fill="var(--piece)" stroke="#073b4c" stroke-width="1.3"/>`;
+  const front=raw.reduce((best,p,i)=>p[1]>raw[best][1]?i:best,0),right=raw.reduce((best,p,i)=>p[0]>raw[best][0]?i:best,0);
+  const verticals=[...new Set([front,right])].map(i=>`<line x1="${top[i][0].toFixed(1)}" y1="${top[i][1].toFixed(1)}" x2="${bottom[i][0].toFixed(1)}" y2="${bottom[i][1].toFixed(1)}" stroke="#073b4c" stroke-width="1.3"/>`).join('');
+  $('partSvg').innerHTML=`<path d="${path(side)}" fill="#e7b34c" stroke="#073b4c" stroke-width="1.3"/><path d="${path(top)}" fill="var(--piece)" stroke="#073b4c" stroke-width="1.3"/>${verticals}`;
 }
 
 function render(){
@@ -634,7 +638,7 @@ function render(){
     ['Yield',fmt(yieldP,1)+'%'],['Waste (gaps, margins, offcuts)',fmt(100-yieldP,1)+'%'],
     [cap+'s needed',n?fmt(units,0):'-'],['Spare pieces',n?fmt(units*n-qty,0):'-'],
     [cap+' weight',fmt(wt,2)+' kg']];
-  if(m==='roll')R.push(['Per meter',fmt(W/1000,2)+' m², '+fmt(W*t*rho/1000,2)+' kg']);
+  if(m==='roll')R.push(['Pieces per meter',H>0?fmt(n/(H/1000),1):'-']);
   if(!spool)R.push(['Weight per piece',fmt(pieceWt,1)+' g']);
   R.push(['Cost per piece',n?money(totalCost/qty):'-'],['Total for '+fmt(qty,0)+' pieces',n?money(totalCost):'-','tot']);
   $('res').innerHTML=R.map(r=>`<div class="${r[2]||''}"><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('');
@@ -647,7 +651,7 @@ function render(){
   }else{
     const s=sceneFlat({m,W,H,t,items,mar,useN,core,str:$('str').value});
     chips=m==='sheet'?[['Sheet',fmt(W,0)+' × '+fmt(H,0)+' mm'],['Thickness',fmt(t,2)+' mm'],['Weight',fmt(wt,2)+' kg']]
-      :[['Roll width',fmt(W,0)+' mm'],['Length',fmt(H/1000,1)+' m'],['Thickness',fmt(t,2)+' mm'],['Roll Ø',fmt(s.Rr*2,0)+' mm'],['Per meter',fmt(W/1000,2)+' m², '+fmt(W*t*rho/1000,2)+' kg'],['Total weight',fmt(wt,2)+' kg']];
+      :[['Roll width',fmt(W,0)+' mm'],['Length',fmt(H/1000,1)+' m'],['Thickness',fmt(t,2)+' mm'],['Roll Ø',fmt(s.Rr*2,0)+' mm'],['Total weight',fmt(wt,2)+' kg']];
     if(s.te>t*1.5)note+='Thickness is exaggerated in the drawing. ';
     if(m==='roll'&&s.Hv<H)note+=`Showing the first ${fmt(s.Hv/1000,1)} m of the roll. `;
     if(items.length>=1500)note+='Preview is capped at 1,500 pieces. ';
@@ -655,7 +659,7 @@ function render(){
   $('chips').innerHTML=chips.map(c=>`<span>${c[0]} <b>${c[1]}</b></span>`).join('');
   $('legend').innerHTML=n>useN?`<span><i style="border:1px dashed var(--piece-line)"></i>Spare pieces</span>`:'';
   const stretch=spool?'':$('str').value,xColor=stretch==='x'?'#05a88d':'#073b4c',yColor=stretch==='y'?'#05a88d':m==='roll'||spool?'#ef6a24':'#073b4c';
-  const xLabel=stretch==='x'?'Stretch':'',yLabel=spool?'Unwind':m==='roll'?(stretch==='y'?'Stretch / unroll':'Unroll'):stretch==='y'?'Stretch along length':'';
+  const xLabel=stretch==='x'?'Stretch':'',yLabel=spool?'Unwind':m==='roll'?(stretch==='y'?'Stretch / roll':'Roll'):stretch==='y'?'Stretch along length':'';
   const labels=[xLabel,yLabel].filter(Boolean);
   if(!labels.length)labels.push('No stretch direction');
   $('orientation').innerHTML=`<svg class="orient-cross" viewBox="0 0 36 36" aria-hidden="true"><path d="M5 18H31" fill="none" stroke="${xColor}" stroke-width="1.5"/><path d="M2 18l5-3v6zM34 18l-5-3v6z" fill="${xColor}"/><path d="M18 5V31" fill="none" stroke="${yColor}" stroke-width="1.5"/><path d="M18 2l-3 5h6zM18 34l-3-5h6z" fill="${yColor}"/></svg><div class="orientation-keys">${labels.map(label=>`<span>${label}</span>`).join('')}</div>`;
@@ -679,12 +683,13 @@ function capturePart(name=$('projectName').value.trim()){
   return {name,material:S.materialName,mode:S.mode,fields:Object.fromEntries(F.map(f=>[f.id,v(f.id)])),shape:sh(),base:S.base,artworkImported:S.artworkImported,artworkLocked:S.artworkLocked,fileName:$('fileLabel').title||$('fileLabel').textContent,fileStatus:$('fname').textContent,stretch:$('str').value,costUnit:$('costUnit').value,rot:$('rot').checked,stag:$('stag').checked,nest:$('nest').checked,nrot:$('nrot').value,flipRows:$('flipRows').checked,savedAt:Date.now()};
 }
 function applyPartState(item){
-  const material=MAT.find(m=>m.n===item.material);if(material)applyMat(material);else S.mode=item.mode;
+  const material=MAT.find(m=>m.n===item.material&&m.m===item.mode);
+  if(material)applyMat(material);else{const modeChanged=S.mode!==item.mode;S.mode=item.mode;S.materialName=item.material||'Custom material';$('matLbl').textContent=S.materialName;syncCostUnits(modeChanged);document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode))}
   $('projectName').value=item.name||'';
   Object.entries(item.fields||{}).forEach(([id,value])=>{if($(id))$(id).value=String(value)});
   $('shape').value=item.shape||'rect';S.base=item.base||S.base;S.baseId++;
   S.artworkImported=!!item.artworkImported;S.artworkLocked=!!item.artworkLocked;
-  $('lockArtwork').checked=S.artworkLocked;$('fileLabel').textContent=item.fileName||'Upload artwork to nest';$('fileLabel').title=item.fileName||'';$('fname').textContent=item.fileStatus||'';
+  $('lockArtwork').checked=S.artworkLocked;$('fileLabel').textContent=item.fileName||'Upload artwork to nest';$('fileLabel').title=item.fileName||'';$('fname').textContent=(item.fileStatus||'').replace(/\s*Artwork nests on the selected material\.?/,'').trim();
   $('str').value=item.stretch??'x';$('costUnit').value=item.costUnit||S.mode;
   $('rot').checked=item.rot!==false;$('stag').checked=item.stag!==false;$('nest').checked=item.nest!==false;$('nrot').value=item.nrot||'90';$('flipRows').checked=item.flipRows!==false;
   render();
