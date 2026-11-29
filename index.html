@@ -730,7 +730,7 @@ function downloadSavedJpg(index){
     const chips=report.chips.slice(0,6);ctx.fillStyle='#526c75';ctx.font='16px system-ui, sans-serif';chips.forEach((chip,i)=>ctx.fillText(chip,1040,275+i*27));
     let y=465;report.results.forEach(row=>{if(y>930)return;ctx.strokeStyle='#d8e1e2';ctx.beginPath();ctx.moveTo(1040,y-22);ctx.lineTo(1515,y-22);ctx.stroke();ctx.fillStyle='#526c75';ctx.font='15px system-ui, sans-serif';ctx.fillText(row.label,1040,y);ctx.fillStyle='#073b4c';ctx.font='700 19px system-ui, sans-serif';ctx.textAlign='right';ctx.fillText(row.value,1515,y);ctx.textAlign='left';y+=51});
     ctx.fillStyle='#526c75';ctx.font='14px system-ui, sans-serif';ctx.fillText('Measurements shown in millimetres unless indicated.',64,1020);
-    canvas.toBlob(blob=>{if(!blob){$('saveStatus').textContent='Could not create the JPG in this browser.';return}const link=document.createElement('a'),file=(report.title.replace(/[\\/:*?"<>|]+/g,'-').trim().slice(0,80)||'yield-tool-part')+'.jpg';link.href=URL.createObjectURL(blob);link.download=file;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);$('saveStatus').textContent=`Downloaded “${file}”.`},'image/jpeg',.92);
+    canvas.toBlob(blob=>{if(!blob){$('saveStatus').textContent='Could not create the JPG in this browser.';return}const link=document.createElement('a'),file=(report.title.replace(/[\\/:*?"<>|]+/g,'-').trim().slice(0,80)||'yield-planner-part')+'.jpg';link.href=URL.createObjectURL(blob);link.download=file;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);$('saveStatus').textContent=`Downloaded “${file}”.`},'image/jpeg',.92);
   };
   image.onerror=()=>{URL.revokeObjectURL(url);$('saveStatus').textContent='Could not render the saved part image.'};image.src=url;
 }
