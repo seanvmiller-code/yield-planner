@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cut Yield Planner</title>
+<title>Material Planner</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#e8ecea;--panel:#f6f8f7;--ink:#1d2a31;--mute:#5a6a71;--line:#cdd6d3;--mat:#bccdc8;--grid:rgba(29,42,49,.1);--stock:#fbfcfb;--s1:#dfe5e3;--s2:#c3ccc9;--stock-line:#6f7f86;--piece:#e0a526;--piece-line:#8a6410;--waste:#c9553d;--accent:#2f6f68;--roll:#8fb5ad;--roll2:#6e958d;--fl:#5f7480;--fl2:#475a65;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -78,7 +78,7 @@ select{padding:6px;border:1px solid var(--line);border-radius:6px;background:var
 /* Poster inspired palette: soft gray, deep navy, teal, golden yellow, and orange. */
 :root,:root:not([data-theme="light"]),:root[data-theme="dark"]{color-scheme:light;--bg:#fff;--panel:#fff;--ink:#073b4c;--mute:#58717a;--line:#d8e0e1;--mat:#fff;--grid:rgba(7,59,76,.075);--stock:#fffdf8;--s1:#dce5e5;--s2:#c7d5d7;--stock-line:#315a67;--piece:#f2b705;--piece-line:#073b4c;--waste:#ef6a24;--accent:#05a88d;--roll:#65c4b3;--roll2:#209886;--fl:#f08b3e;--fl2:#db6427}
 body{background:var(--bg);font-size:14px}
-header{position:relative;padding:20px 28px 18px;background:#fff;color:#073b4c;display:flex;align-items:center;justify-content:space-between;gap:20px;border-top:5px solid #073b4c;border-bottom:1px solid #d8e0e1}
+header{position:relative;padding:16px 28px 14px;background:#fff;color:#073b4c;display:flex;align-items:center;justify-content:space-between;gap:20px}
 h1{font-size:23px;letter-spacing:-.02em}
 .app{grid-template-columns:minmax(280px,320px) minmax(0,1fr);gap:18px;padding:18px 24px 28px;max-width:1680px;margin:auto}
 .panel{border-radius:12px;padding:18px;box-shadow:0 2px 8px rgba(32,48,38,.04)}
@@ -98,7 +98,7 @@ h2{margin-top:8px;text-transform:uppercase;letter-spacing:.07em;font-size:11px;c
 </head>
 <body>
 <header>
-  <h1>Cut Yield Planner</h1>
+  <h1>Material Planner</h1>
 </header>
 <div class="app">
   <section class="panel controls" aria-label="Inputs">
@@ -653,7 +653,7 @@ function render(){
     if(items.length>=1500)note+='Preview is capped at 1,500 pieces. ';
   }
   $('chips').innerHTML=chips.map(c=>`<span>${c[0]} <b>${c[1]}</b></span>`).join('');
-  $('legend').innerHTML=`<span><i style="background:var(--piece)"></i>Pieces you need</span>`+(n>useN?`<span><i style="border:1px dashed var(--piece-line)"></i>Spare pieces</span>`:'');
+  $('legend').innerHTML=n>useN?`<span><i style="border:1px dashed var(--piece-line)"></i>Spare pieces</span>`:'';
   const stretch=spool?'':$('str').value,xColor=stretch==='x'?'#05a88d':'#073b4c',yColor=stretch==='y'?'#05a88d':m==='roll'||spool?'#ef6a24':'#073b4c';
   const xLabel=stretch==='x'?'Stretch':'',yLabel=spool?'Unwind':m==='roll'?(stretch==='y'?'Stretch / unroll':'Unroll'):stretch==='y'?'Stretch along length':'';
   const labels=[xLabel,yLabel].filter(Boolean);
@@ -709,7 +709,7 @@ function savedReport(item){
   const source=$('svg'),svg=source.cloneNode(true),props=['fill','stroke','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','fill-opacity','stroke-opacity','opacity','font-family','font-size','font-weight','text-anchor','vector-effect'];
   svg.setAttribute('xmlns','http://www.w3.org/2000/svg');
   [svg,...svg.querySelectorAll('*')].forEach(el=>{const cs=getComputedStyle(el);props.forEach(p=>{const value=cs.getPropertyValue(p);if(value&&value!=='none')el.setAttribute(p,value)})});
-  return {title:item.name||'Yield Tool part',material:S.materialName,mode:S.mode,viewBox:svg.getAttribute('viewBox')||'0 0 1000 600',svg:new XMLSerializer().serializeToString(svg),chips:[...$('chips').querySelectorAll('span')].map(el=>el.textContent.trim()),results:[...$('res').querySelectorAll('div')].map(el=>({label:el.querySelector('dt')?.textContent||'',value:el.querySelector('dd')?.textContent||''}))};
+  return {title:item.name||'Material Planner part',material:S.materialName,mode:S.mode,viewBox:svg.getAttribute('viewBox')||'0 0 1000 600',svg:new XMLSerializer().serializeToString(svg),chips:[...$('chips').querySelectorAll('span')].map(el=>el.textContent.trim()),results:[...$('res').querySelectorAll('div')].map(el=>({label:el.querySelector('dt')?.textContent||'',value:el.querySelector('dd')?.textContent||''}))};
 }
 function downloadSavedJpg(index){
   const items=readSaved(),item=items?.[index];if(!item)return;
@@ -720,7 +720,7 @@ function downloadSavedJpg(index){
     URL.revokeObjectURL(url);
     const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=1050;const ctx=canvas.getContext('2d');
     ctx.fillStyle='#f4f7f6';ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.fillStyle='#073b4c';ctx.font='700 38px system-ui, sans-serif';ctx.fillText('Cut Yield Planner',64,70);
+    ctx.fillStyle='#073b4c';ctx.font='700 38px system-ui, sans-serif';ctx.fillText('Material Planner',64,70);
     ctx.fillStyle='#526c75';ctx.font='20px system-ui, sans-serif';ctx.fillText(`${report.material} · ${report.mode}`,64,105);
     ctx.fillStyle='#073b4c';ctx.font='700 30px system-ui, sans-serif';ctx.fillText(report.title,64,160);
     ctx.fillStyle='#fff';ctx.strokeStyle='#cbd8da';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(48,190,925,790,18);ctx.fill();ctx.stroke();
