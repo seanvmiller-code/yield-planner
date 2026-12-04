@@ -283,68 +283,148 @@ function applyMat(x){
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>applyMat(MAT.find(x=>x.m===b.dataset.mode)));
 
 // custom shape
-function setBase(pts,name){
+function setBase(input,name){
+  const rings=Array.isArray(input?.[0]?.[0])?input:[input];
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-  pts.forEach(p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])});
-  const w=x1-x0||1,q=pts.map(p=>[(p[0]-x0)/w,(p[1]-y0)/w]);
-  let a=0;for(let i=0;i<q.length;i++){const j=(i+1)%q.length;a+=q[i][0]*q[j][1]-q[j][0]*q[i][1]}
-  S.base={pts:q,h:(y1-y0)/w,area:Math.abs(a)/2};S.baseId++;
+  rings.flat().forEach(p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])});
+  const w=x1-x0||1,q=rings.map(r=>r.map(p=>[(p[0]-x0)/w,(p[1]-y0)/w]));
+  const area=r=>Math.abs(r.reduce((a,p,i)=>{const n=r[(i+1)%r.length];return a+p[0]*n[1]-n[0]*p[1]},0)/2);
+  const inside=(p,r)=>{let hit=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if(((a[1]>p[1])!==(b[1]>p[1]))&&(p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]))hit=!hit}return hit};
+  const areas=q.map(area),net=q.reduce((sum,r,i)=>{const depth=q.reduce((n,other,j)=>n+(j!==i&&areas[j]>areas[i]&&inside(r[0],other)?1:0),0);return sum+(depth%2?-areas[i]:areas[i])},0);
+  S.base={pts:q[0],rings:q,h:(y1-y0)/w,area:net};S.baseId++;
   $('fname').textContent=name;
 }
 (function(){const p=[];for(let i=0;i<10;i++){const r=i%2?.42:1,a=-Math.PI/2+i*Math.PI/5;p.push([Math.cos(a)*r,Math.sin(a)*r])}setBase(p,'Supported: SVG and DXF.')})();
+function selectOutlineRings(shapes){
+  const area=r=>Math.abs(r.reduce((sum,p,i)=>{const q=r[(i+1)%r.length];return sum+p[0]*q[1]-q[0]*p[1]},0)/2);
+  const inside=(p,r)=>{let hit=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if(((a[1]>p[1])!==(b[1]>p[1]))&&(p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]))hit=!hit}return hit};
+  const rings=shapes.filter(r=>r.length>=3).sort((a,b)=>area(b)-area(a));if(!rings.length)return null;
+  const outer=rings[0];return [outer,...rings.slice(1).filter(r=>inside(r[0],outer))];
+}
 function parseDxfOutline(text){
   const lines=text.replace(/\r/g,'').split('\n'),pairs=[];
   for(let i=0;i+1<lines.length;i+=2)pairs.push([lines[i].trim(),lines[i+1].trim()]);
-  const shapes=[];let i=0;
-  const values=vals=>code=>parseFloat(vals.find(p=>p[0]===code)?.[1]);
+  const shapes=[],segments=[];
+  const finite=(...p)=>p.every(Number.isFinite);
   const clean=pts=>{
-    if(pts.length>3){const a=pts[0],b=pts[pts.length-1];if(Math.hypot(a[0]-b[0],a[1]-b[1])<1e-7)pts.pop()}
-    return pts.filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1]));
+    const out=[];for(const p of pts)if(finite(...p)&&(!out.length||Math.hypot(p[0]-out.at(-1)[0],p[1]-out.at(-1)[1])>1e-8))out.push(p);
+    if(out.length>3&&Math.hypot(out[0][0]-out.at(-1)[0],out[0][1]-out.at(-1)[1])<1e-7)out.pop();
+    return out;
   };
-  while(i<pairs.length){
+  const bulged=(verts,closed)=>{
+    if(verts.length<3||!closed)return null;
+    const pts=[];
+    for(let i=0;i<verts.length;i++){
+      const a=verts[i],b=verts[(i+1)%verts.length],bulge=a.b||0,dx=b.x-a.x,dy=b.y-a.y,chord=Math.hypot(dx,dy);
+      pts.push([a.x,a.y]);
+      if(!chord||Math.abs(bulge)<1e-10)continue;
+      const theta=4*Math.atan(bulge),offset=chord*(1-bulge*bulge)/(4*bulge),cx=(a.x+b.x)/2-dy/chord*offset,cy=(a.y+b.y)/2+dx/chord*offset;
+      const radius=Math.hypot(a.x-cx,a.y-cy),start=Math.atan2(a.y-cy,a.x-cx),steps=Math.max(2,Math.min(256,Math.ceil(Math.abs(theta)/(Math.PI/48))));
+      for(let k=1;k<steps;k++){const ang=start+theta*k/steps;pts.push([cx+radius*Math.cos(ang),cy+radius*Math.sin(ang)])}
+    }
+    return clean(pts);
+  };
+  const parseVertices=vals=>{
+    const v=[];let cur=null;
+    for(const [code,value] of vals){
+      if(code==='10'){if(cur&&Number.isFinite(cur.x)&&Number.isFinite(cur.y))v.push(cur);cur={x:parseFloat(value),y:NaN,b:0}}
+      else if(code==='20'&&cur)cur.y=parseFloat(value);
+      else if(code==='42'&&cur)cur.b=parseFloat(value)||0;
+    }
+    if(cur&&Number.isFinite(cur.x)&&Number.isFinite(cur.y))v.push(cur);return v;
+  };
+  for(let i=0;i<pairs.length;){
     if(pairs[i][0]!=='0'){i++;continue}
     const kind=pairs[i][1];let j=i+1;while(j<pairs.length&&pairs[j][0]!=='0')j++;
-    const vals=pairs.slice(i+1,j);
+    const vals=pairs.slice(i+1,j),get=code=>parseFloat(vals.find(p=>p[0]===code)?.[1]);
     if(kind==='LWPOLYLINE'){
-      const pts=[];let x=null;
-      for(const [code,value] of vals){if(code==='10')x=parseFloat(value);else if(code==='20'&&x!==null){pts.push([x,parseFloat(value)]);x=null}}
-      const p=clean(pts);if(p.length>=3)shapes.push(p);
+      const verts=parseVertices(vals),closed=(get('70')&1)===1,p=bulged(verts,closed);if(p)shapes.push(p);
     }else if(kind==='POLYLINE'){
-      const pts=[];let k=j;
+      const closed=(get('70')&1)===1,verts=[];let k=j;
       while(k<pairs.length&&pairs[k][0]==='0'){
-        const child=pairs[k][1],end=(()=>{let n=k+1;while(n<pairs.length&&pairs[n][0]!=='0')n++;return n})();
-        if(child==='SEQEND'){k=end;break}
+        const child=pairs[k][1];let z=k+1;while(z<pairs.length&&pairs[z][0]!=='0')z++;
+        if(child==='SEQEND'){k=z;break}
         if(child!=='VERTEX')break;
-        const v=pairs.slice(k+1,end),get=values(v),x=get('10'),y=get('20');
-        if(Number.isFinite(x)&&Number.isFinite(y))pts.push([x,y]);
-        k=end;
+        const v=pairs.slice(k+1,z),read=code=>parseFloat(v.find(p=>p[0]===code)?.[1]);
+        verts.push({x:read('10'),y:read('20'),b:read('42')||0});k=z;
       }
-      const p=clean(pts);if(p.length>=3)shapes.push(p);
-      j=Math.max(j,k);
+      const p=bulged(verts,closed);if(p)shapes.push(p);j=Math.max(j,k);
+    }else if(kind==='LINE'){
+      const a=[get('10'),get('20')],b=[get('11'),get('21')];if(finite(...a,...b)&&Math.hypot(a[0]-b[0],a[1]-b[1])>1e-8)segments.push([a,b]);
     }else if(kind==='CIRCLE'){
-      const get=values(vals),x=get('10'),y=get('20'),r=get('40');
-      if(Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(r)&&r>0)shapes.push(Array.from({length:64},(_,k)=>[x+r*Math.cos(k*Math.PI/32),y+r*Math.sin(k*Math.PI/32)]));
+      const x=get('10'),y=get('20'),r=get('40');if(finite(x,y,r)&&r>0)shapes.push(Array.from({length:96},(_,k)=>[x+r*Math.cos(k*Math.PI/48),y+r*Math.sin(k*Math.PI/48)]));
     }
     i=Math.max(i+1,j);
   }
+  const used=new Uint8Array(segments.length),same=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<1e-5;
+  for(let seed=0;seed<segments.length;seed++){
+    if(used[seed])continue;used[seed]=1;const chain=[segments[seed][0],segments[seed][1]];let closed=false;
+    while(chain.length<=segments.length+1){
+      const end=chain[chain.length-1];if(same(end,chain[0])){chain.pop();closed=true;break}
+      let hit=-1,reverse=false;for(let k=0;k<segments.length;k++)if(!used[k]){if(same(end,segments[k][0])){hit=k;break}if(same(end,segments[k][1])){hit=k;reverse=true;break}}
+      if(hit<0)break;used[hit]=1;chain.push(segments[hit][reverse?0:1]);
+    }
+    const loop=clean(chain);if(closed&&loop.length>=3)shapes.push(loop);
+  }
   const area=p=>Math.abs(p.reduce((sum,q,i)=>{const n=p[(i+1)%p.length];return sum+q[0]*n[1]-n[0]*q[1]},0)/2);
-  return shapes.sort((a,b)=>area(b)-area(a))[0]||null;
+  return selectOutlineRings(shapes);
+}
+function simplifyOutline(pts){
+  if(pts.length<4)return pts;
+  const scale=Math.max(...pts.map(p=>p[0]))-Math.min(...pts.map(p=>p[0]))||1,tol=scale*.00025,out=[];
+  for(let i=0;i<pts.length;i++){
+    const a=pts[(i+pts.length-1)%pts.length],b=pts[i],c=pts[(i+1)%pts.length],dx=c[0]-a[0],dy=c[1]-a[1],len=Math.hypot(dx,dy)||1;
+    const dist=Math.abs(dy*b[0]-dx*b[1]+c[0]*a[1]-c[1]*a[0])/len;
+    if(dist>tol)out.push(b);
+  }
+  return out.length>=3?out:pts;
+}
+function svgShapePath(el){
+  const n=el.localName,a=name=>parseFloat(el.getAttribute(name)||'0');
+  if(n==='path')return el.getAttribute('d')||'';
+  if(n==='polygon'||n==='polyline'){
+    const nums=(el.getAttribute('points')||'').trim().split(/[\s,]+/).map(Number);if(nums.length<6||nums.length%2||nums.some(v=>!Number.isFinite(v)))return '';
+    let d='M'+nums[0]+' '+nums[1];for(let i=2;i<nums.length;i+=2)d+='L'+nums[i]+' '+nums[i+1];return d+'Z';
+  }
+  if(n==='rect'){
+    const x=a('x'),y=a('y'),w=a('width'),h=a('height'),rx=Math.min(a('rx')||a('ry'),w/2),ry=Math.min(a('ry')||a('rx'),h/2);if(w<=0||h<=0)return '';
+    if(!rx||!ry)return 'M'+x+' '+y+'H'+(x+w)+'V'+(y+h)+'H'+x+'Z';
+    return 'M'+(x+rx)+' '+y+'H'+(x+w-rx)+'A'+rx+' '+ry+' 0 0 1 '+(x+w)+' '+(y+ry)+'V'+(y+h-ry)+'A'+rx+' '+ry+' 0 0 1 '+(x+w-rx)+' '+(y+h)+'H'+(x+rx)+'A'+rx+' '+ry+' 0 0 1 '+x+' '+(y+h-ry)+'V'+(y+ry)+'A'+rx+' '+ry+' 0 0 1 '+(x+rx)+' '+y+'Z';
+  }
+  if(n==='circle'||n==='ellipse'){
+    const cx=a('cx'),cy=a('cy'),rx=n==='circle'?a('r'):a('rx'),ry=n==='circle'?a('r'):a('ry');if(rx<=0||ry<=0)return '';
+    return 'M'+(cx-rx)+' '+cy+'A'+rx+' '+ry+' 0 1 0 '+(cx+rx)+' '+cy+'A'+rx+' '+ry+' 0 1 0 '+(cx-rx)+' '+cy+'Z';
+  }
+  return '';
 }
 function parseSvgOutline(text){
   const doc=new DOMParser().parseFromString(text,'image/svg+xml');
-  const ns='http://www.w3.org/2000/svg',host=document.createElementNS(ns,'svg');
-  host.style.cssText='position:absolute;width:0;height:0;visibility:hidden';document.body.appendChild(host);
+  if(doc.querySelector('parsererror')||doc.documentElement.localName!=='svg')throw new Error('Invalid SVG document');
+  doc.querySelectorAll('script,foreignObject,iframe,object,embed,image').forEach(el=>el.remove());
+  doc.querySelectorAll('*').forEach(el=>[...el.attributes].forEach(a=>{if(/^on/i.test(a.name)||(/^(href|xlink:href)$/i.test(a.name)&&!a.value.startsWith('#')))el.removeAttribute(a.name)}));
+  const host=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  host.style.cssText='position:fixed;left:-12000px;top:0;width:10000px;height:10000px;overflow:visible;visibility:hidden;pointer-events:none';document.body.appendChild(host);
+  const root=document.importNode(doc.documentElement,true);host.appendChild(root);
   try{
-    let best=null,ba=0;
-    doc.querySelectorAll('path,polygon,polyline,rect,circle,ellipse').forEach(el=>{
-      const c=document.importNode(el,true);
-      if(c.tagName==='path')c.setAttribute('d',(c.getAttribute('d')||'').split(/(?=[Mm])/).filter(Boolean)[0]||'');
-      host.appendChild(c);const b=c.getBBox(),a=b.width*b.height;if(a>ba){ba=a;best=c}
-    });
-    if(!best)throw new Error('No vector outline found');
-    const L=best.getTotalLength(),N=128,pts=[];
-    for(let i=0;i<N;i++){const p=best.getPointAtLength(L*i/N);pts.push([p.x,p.y])}
-    return pts;
+    const shapes=[];
+    const candidates=[...root.querySelectorAll('path,polygon,polyline,rect,circle,ellipse')];
+    for(const original of candidates){
+      const variants=[],pathData=svgShapePath(original);
+      const chunks=pathData.split(/(?=[Mm])/).filter(x=>/[\d.]/.test(x));
+      for(const d of chunks){const c=document.createElementNS('http://www.w3.org/2000/svg','path');c.setAttribute('d',d);if(original.hasAttribute('transform'))c.setAttribute('transform',original.getAttribute('transform'));original.parentNode.appendChild(c);variants.push(c)}
+      for(const el of variants){
+        try{
+          const box=el.getBBox(),length=el.getTotalLength(),matrix=el.getScreenCTM();if(!length||!matrix)continue;
+          const scale=Math.max(1,Math.min(Math.abs(box.width),Math.abs(box.height))),count=Math.max(32,Math.min(2048,Math.ceil(length/Math.max(.25,scale/48)))),pts=[];
+          for(let i=0;i<count;i++){const p=el.getPointAtLength(length*i/count),q=new DOMPoint(p.x,p.y).matrixTransform(matrix);pts.push([q.x,q.y])}
+          const poly=simplifyOutline(pts),area=Math.abs(poly.reduce((sum,p,i)=>{const q=poly[(i+1)%poly.length];return sum+p[0]*q[1]-q[0]*p[1]},0)/2);
+          if(poly.length>=3&&area>0)shapes.push(poly)
+        }catch{}
+        el.remove();
+      }
+    }
+    const rings=selectOutlineRings(shapes);if(!rings)throw new Error('No usable vector outline found');
+    return rings;
   }finally{host.remove()}
 }
 $('file').onchange=async e=>{
@@ -352,8 +432,8 @@ $('file').onchange=async e=>{
   const ext=f.name.split('.').pop().toLowerCase();
   try{
     const text=await f.text();let pts,status;
-    if(ext==='svg'){pts=parseSvgOutline(text);status=`${f.name} loaded. Largest outline used; holes ignored.`}
-    else if(ext==='dxf'){pts=parseDxfOutline(text);if(!pts)throw new Error('No usable DXF polyline or circle found');status=`${f.name} loaded as a ${pts.length}-sided outline.`}
+    if(ext==='svg'){pts=parseSvgOutline(text);status=`${f.name} loaded with ${Math.max(0,pts.length-1)} interior contour(s).`}
+    else if(ext==='dxf'){pts=parseDxfOutline(text);if(!pts)throw new Error('No usable DXF polyline or circle found');status=`${f.name} loaded as a ${pts[0].length}-point outline with ${Math.max(0,pts.length-1)} interior contour(s).`}
     else throw new Error('Unsupported file type. Choose an SVG or DXF file.');
     $('shape').value='custom';setBase(pts,status);$('fileLabel').textContent=f.name;$('fileLabel').title=f.name;S.artworkImported=true;S.artworkLocked=true;$('lockArtwork').checked=true;
   }catch(err){$('shape').value='rect';$('fileLabel').textContent='Upload artwork to nest';$('fileLabel').title='';$('fname').textContent='Import failed: '+(err.message||'Could not read that artwork file.')}
@@ -363,12 +443,12 @@ $('file').onchange=async e=>{
 // geometry
 const PC={};
 function polyFor(a){
-  const s=v('pw'),key=a+'|'+s+'|'+S.baseId;if(PC[key])return PC[key];
-  const r=a*Math.PI/180,c=Math.cos(r),sn=Math.sin(r),cx=s/2,cy=S.base.h*s/2;
-  let q=S.base.pts.map(([x,y])=>{x=x*s-cx;y=y*s-cy;return[x*c-y*sn,x*sn+y*c]});
-  const mx=Math.min(...q.map(p=>p[0])),my=Math.min(...q.map(p=>p[1]));
-  q=q.map(p=>[p[0]-mx,p[1]-my]);
-  return PC[key]={pts:q,w:Math.max(...q.map(p=>p[0])),h:Math.max(...q.map(p=>p[1]))};
+  const scale=v('pw'),key=a+'|'+scale+'|'+S.baseId;if(PC[key])return PC[key];
+  const r=a*Math.PI/180,c=Math.cos(r),sn=Math.sin(r),cx=scale/2,cy=S.base.h*scale/2;
+  let rings=(S.base.rings||[S.base.pts]).map(ring=>ring.map(([x,y])=>{x=x*scale-cx;y=y*scale-cy;return[x*c-y*sn,x*sn+y*c]}));
+  const outer=rings[0],mx=Math.min(...outer.map(p=>p[0])),my=Math.min(...outer.map(p=>p[1]));
+  rings=rings.map(ring=>ring.map(p=>[p[0]-mx,p[1]-my]));const pts=rings[0];
+  return PC[key]={pts,rings,w:Math.max(...pts.map(p=>p[0])),h:Math.max(...pts.map(p=>p[1]))};
 }
 const circPts=d=>Array.from({length:28},(_,i)=>[d/2+d/2*Math.cos(i*Math.PI/14),d/2+d/2*Math.sin(i*Math.PI/14)]);
 function layoutRect(UW,UH,a0,b0,g,rot){
@@ -394,27 +474,20 @@ function collect(lay,maxY,cap,g,custom,bottomH=null){
   const out=[];
   if(lay.circle){
     const pts=circPts(lay.d);
-    for(let r=0;r<lay.ny;r++){const y=r*lay.rh;if(y>maxY||out.length>=cap)break;
-      const odd=lay.stag&&r%2,cnt=odd?lay.n1:lay.n0;
-      for(let i=0;i<cnt;i++)out.push({x:i*lay.p+(odd?lay.p/2:0),y,pts});}
+    for(let r=0;r<lay.ny;r++){const y=r*lay.rh;if(y>maxY||out.length>=cap)break;const odd=lay.stag&&r%2,cnt=odd?lay.n1:lay.n0;for(let i=0;i<cnt;i++)out.push({x:i*lay.p+(odd?lay.p/2:0),y,pts,rings:[pts]})}
   }else for(const b of lay.blocks){
-    const pts=custom?polyFor(b.fl?90:0).pts:[[0,0],[b.a,0],[b.a,b.b],[0,b.b]];
-    if(custom&&bottomH!==null){
-      for(let j=0;j<b.ny;j++){const y=bottomH-b.b-j*(b.b+g);if(y<0||out.length>=cap)break;
-        for(let i=0;i<b.nx;i++)out.push({x:b.x+i*(b.a+g),y,pts});}
-    }else for(let j=0;j<b.ny;j++){const y=b.y+j*(b.b+g);if(y>maxY||out.length>=cap)break;
-      for(let i=0;i<b.nx;i++)out.push({x:b.x+i*(b.a+g),y,pts});}
+    const customShape=custom?polyFor(b.fl?90:0):null,pts=custom?customShape.pts:[[0,0],[b.a,0],[b.a,b.b],[0,b.b]],rings=custom?customShape.rings:[pts];
+    if(custom&&bottomH!==null){for(let j=0;j<b.ny;j++){const y=bottomH-b.b-j*(b.b+g);if(y<0||out.length>=cap)break;for(let i=0;i<b.nx;i++)out.push({x:b.x+i*(b.a+g),y,pts,rings})}}
+    else for(let j=0;j<b.ny;j++){const y=b.y+j*(b.b+g);if(y>maxY||out.length>=cap)break;for(let i=0;i<b.nx;i++)out.push({x:b.x+i*(b.a+g),y,pts,rings})}
   }
   return out;
 }
-function raster(pts,cell,w,h){
-  const m=new Uint8Array(w*h),n=pts.length;
+function raster(rings,cell,w,h){
+  const m=new Uint8Array(w*h);
   for(let y=0;y<h;y++){
     const yc=(y+.5)*cell,xs=[];
-    for(let i=0;i<n;i++){const [x1,y1]=pts[i],[x2,y2]=pts[(i+1)%n];
-      if((y1<=yc&&y2>yc)||(y2<=yc&&y1>yc))xs.push(x1+(yc-y1)/(y2-y1)*(x2-x1));}
-    xs.sort((a,b)=>a-b);
-    for(let k=0;k+1<xs.length;k+=2){const a=Math.max(0,Math.ceil(xs[k]/cell-.5)),b=Math.min(w-1,Math.floor(xs[k+1]/cell-.5));for(let x=a;x<=b;x++)m[y*w+x]=1}
+    for(const pts of rings)for(let i=0;i<pts.length;i++){const [x1,y1]=pts[i],[x2,y2]=pts[(i+1)%pts.length];if((y1<=yc&&y2>yc)||(y2<=yc&&y1>yc))xs.push(x1+(yc-y1)/(y2-y1)*(x2-x1))}
+    xs.sort((a,b)=>a-b);for(let k=0;k+1<xs.length;k+=2){const a=Math.max(0,Math.ceil(xs[k]/cell-.5)),b=Math.min(w-1,Math.floor(xs[k+1]/cell-.5));for(let x=a;x<=b;x++)m[y*w+x]=1}
   }
   return m;
 }
@@ -428,10 +501,10 @@ function nestShapes(UW,UH,gap,step,cap,flipRows=false){
   const k=gap>0?Math.max(1,Math.round(gap/2/cell)):0;
   const GW=Math.ceil(UW/cell)+2*k,GH=Math.ceil(UH/cell)+2*k,occ=new Uint8Array(GW*GH);
   const masks=rots.map(r=>{
-    const w=Math.ceil(r.w/cell),h=Math.ceil(r.h/cell),m=raster(r.pts,cell,w,h),dw=w+2*k,dh=h+2*k,d=new Uint8Array(dw*dh),off=[];
+    const w=Math.ceil(r.w/cell),h=Math.ceil(r.h/cell),m=raster(r.rings,cell,w,h),dw=w+2*k,dh=h+2*k,d=new Uint8Array(dw*dh),off=[];
     for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(m[y*w+x])for(let dy=0;dy<=2*k;dy++)for(let dx=0;dx<=2*k;dx++)d[(y+dy)*dw+x+dx]=1;
     for(let y=0;y<dh;y++)for(let x=0;x<dw;x++)if(d[y*dw+x])off.push(y*GW+x);
-    return{off:Int32Array.from(off),h,maxI:Math.ceil(UW/cell)-w,maxJ:Math.ceil(UH/cell)-h,pts:r.pts,angle:r.angle};
+    return{off:Int32Array.from(off),h,maxI:Math.ceil(UW/cell)-w,maxJ:Math.ceil(UH/cell)-h,pts:r.pts,rings:r.rings,angle:r.angle};
   }).filter(M=>M.off.length&&M.maxI>=0&&M.maxJ>=0);
   const out=[],rows=[];let cut=false;const rowTol=Math.max(cell*2,r0.h*.16);
   const rowIndex=y=>{let ix=-1,dist=Infinity;rows.forEach((ry,i)=>{const d=Math.abs(ry-y);if(d<dist){dist=d;ix=i}});return dist<=rowTol?ix:rows.length};
@@ -457,7 +530,7 @@ function nestShapes(UW,UH,gap,step,cap,flipRows=false){
     if(!best)break;
     const M=masks[best.ri],base=best.j*GW+best.i;
     for(let q=0;q<M.off.length;q++)occ[base+M.off[q]]=1;
-    const y=best.j*cell;out.push({x:best.i*cell,y,pts:M.pts});
+    const y=best.j*cell;out.push({x:best.i*cell,y,pts:M.pts,rings:M.rings});
     if(flipRows){if(best.band===rows.length)rows.push(y);else rows[best.band]=(rows[best.band]+y)/2}
     if(performance.now()-t0>2500){cut=true;break}
   }
@@ -497,11 +570,11 @@ function cyl(x0,x1,cy,cz,R,body,cap){
 function pieces(items,ox,oy,z,useN,clipId=null){
   let du='',dx='';
   items.forEach((it,i)=>{
-    const d='M'+it.pts.map(p=>{const q=P(ox+it.x+p[0],oy+it.y+p[1],z);if(!clipId)bb(q);return f1(q[0])+','+f1(q[1])}).join('L')+'Z';
+    const d=(it.rings||[it.pts]).map(ring=>'M'+ring.map(p=>{const q=P(ox+it.x+p[0],oy+it.y+p[1],z);if(!clipId)bb(q);return f1(q[0])+','+f1(q[1])}).join('L')+'Z').join('');
     if(i<useN)du+=d;else dx+=d;
   });
   const clip=clipId?` clip-path="url(#${clipId})"`:'';
-  out+=`<path class="pu" d="${du}"${clip}/><path class="px" d="${dx}"${clip}/>`;
+  out+=`<path class="pu" fill-rule="evenodd" d="${du}"${clip}/><path class="px" fill-rule="evenodd" d="${dx}"${clip}/>`;
 }
 function finish(){
   const pad=fs*1.2,w=bx1-bx0+2*pad,h=by1-by0+2*pad;
@@ -558,30 +631,24 @@ function sceneSpool(o){
 }
 
 function renderPartPreview(){
-  const spool=S.mode==='spool',shape=sh();
-  let w,h,pts;
-  if(spool){w=Math.max(v('pl'),1);h=Math.max(v('t'),1);pts=[[0,0],[w,0],[w,h],[0,h]]}
-  else if(shape==='circle'){w=h=Math.max(v('pw'),1);pts=circPts(w)}
-  else if(shape==='custom'){
-    const p=polyFor(0);w=p.w;h=p.h;pts=p.pts;
-  }else{w=Math.max(v('pw'),1);h=Math.max(v('ph'),1);pts=[[0,0],[w,0],[w,h],[0,h]]}
-  const raw=pts.map(p=>[(p[0]-p[1])*.866,(p[0]+p[1])*.5]);
-  const minX=Math.min(...raw.map(p=>p[0])),maxX=Math.max(...raw.map(p=>p[0]));
-  const minY=Math.min(...raw.map(p=>p[1])),maxY=Math.max(...raw.map(p=>p[1]));
-  const spanX=Math.max(1,maxX-minX),spanY=Math.max(1,maxY-minY),scale=Math.min(136/spanX,58/(spanY+8));
-  const thick=Math.max(3,Math.min(9,v('t')*scale*.65));
-  const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
-  const project=(p,z)=>[75+((p[0]-p[1])*.866-cx)*scale,38+((p[0]+p[1])*.5-cy)*scale-z];
-  const top=pts.map(p=>project(p,thick)),bottom=pts.map(p=>project(p,0));
-  const path=q=>'M'+q.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L')+'Z';
-  const side=top.concat([...bottom].reverse());
-  const all=top.concat(bottom),xs=all.map(p=>p[0]),ys=all.map(p=>p[1]),pad=2;
-  $('partSvg').setAttribute('viewBox',`${Math.min(...xs)-pad} ${Math.min(...ys)-pad} ${Math.max(...xs)-Math.min(...xs)+pad*2} ${Math.max(...ys)-Math.min(...ys)+pad*2}`);
+  const spool=S.mode==='spool',shape=sh();let w,h,rings;
+  if(spool){w=Math.max(v('pl'),1);h=Math.max(v('t'),1);rings=[[[0,0],[w,0],[w,h],[0,h]]]}
+  else if(shape==='circle'){w=h=Math.max(v('pw'),1);rings=[circPts(w)]}
+  else if(shape==='custom'){const p=polyFor(0);w=p.w;h=p.h;rings=p.rings}
+  else{w=Math.max(v('pw'),1);h=Math.max(v('ph'),1);rings=[[[0,0],[w,0],[w,h],[0,h]]]}
+  const pts=rings[0],raw=pts.map(p=>[(p[0]-p[1])*.866,(p[0]+p[1])*.5]);
+  const minX=Math.min(...raw.map(p=>p[0])),maxX=Math.max(...raw.map(p=>p[0])),minY=Math.min(...raw.map(p=>p[1])),maxY=Math.max(...raw.map(p=>p[1]));
+  const spanX=Math.max(1,maxX-minX),spanY=Math.max(1,maxY-minY),scale=Math.min(136/spanX,58/(spanY+8)),thick=Math.max(3,Math.min(9,v('t')*scale*.65));
+  const cx=(minX+maxX)/2,cy=(minY+maxY)/2,project=(p,z)=>[75+((p[0]-p[1])*.866-cx)*scale,38+((p[0]+p[1])*.5-cy)*scale-z];
+  const top=rings.map(r=>r.map(p=>project(p,thick))),bottom=rings.map(r=>r.map(p=>project(p,0))),path=q=>'M'+q.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L')+'Z';
+  const all=top[0].concat(bottom[0]),xs=all.map(p=>p[0]),ys=all.map(p=>p[1]),pad=2;
+  $('partSvg').setAttribute('viewBox',(Math.min(...xs)-pad)+' '+(Math.min(...ys)-pad)+' '+(Math.max(...xs)-Math.min(...xs)+pad*2)+' '+(Math.max(...ys)-Math.min(...ys)+pad*2));
+  const outerTop=top[0],outerBottom=bottom[0],side=path(outerTop.concat([...outerBottom].reverse()));
+  const innerSides=top.slice(1).map((ring,i)=>'<path d="'+path(ring.concat([...bottom[i+1]].reverse()))+'" fill="#e7b34c" stroke="#073b4c" stroke-width=".6"/>').join('');
   const front=raw.reduce((best,p,i)=>p[1]>raw[best][1]?i:best,0),right=raw.reduce((best,p,i)=>p[0]>raw[best][0]?i:best,0);
-  const verticals=[...new Set([front,right])].map(i=>`<line x1="${top[i][0].toFixed(1)}" y1="${top[i][1].toFixed(1)}" x2="${bottom[i][0].toFixed(1)}" y2="${bottom[i][1].toFixed(1)}" stroke="#073b4c" stroke-width="1.3"/>`).join('');
-  $('partSvg').innerHTML=`<path d="${path(side)}" fill="#e7b34c" stroke="#073b4c" stroke-width="1.3"/><path d="${path(top)}" fill="var(--piece)" stroke="#073b4c" stroke-width="1.3"/>${verticals}`;
+  const verticals=[...new Set([front,right])].map(i=>'<line x1="'+outerTop[i][0].toFixed(1)+'" y1="'+outerTop[i][1].toFixed(1)+'" x2="'+outerBottom[i][0].toFixed(1)+'" y2="'+outerBottom[i][1].toFixed(1)+'" stroke="#073b4c" stroke-width="1.3"/>').join('');
+  $('partSvg').innerHTML='<path d="'+side+'" fill="#e7b34c" stroke="#073b4c" stroke-width="1.3"/>'+innerSides+'<path d="'+top.map(path).join('')+'" fill="var(--piece)" fill-rule="evenodd" stroke="#073b4c" stroke-width="1.3"/>'+verticals;
 }
-
 function render(){
   const m=S.mode,shape=sh(),spool=m==='spool',custom=shape==='custom'&&!spool,circ=shape==='circle'&&!spool;
   $('shapeRow').hidden=spool;$('upRow').hidden=spool;$('rotRow').hidden=spool||circ||(custom&&$('nest').checked);
